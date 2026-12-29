@@ -1,6 +1,6 @@
 # Testing CueLens
 
-Follow the [Windows setup and installation instructions](../README.md) first. Use a disposable emulator for connected tests. The runner installs and removes test packages and can remove application data. Phase 01 ran on a read-only API 37 virtual device. Start with capture permissions ungranted for the rationale test. The connected runner installs its own test build. Do not use a personal device containing irreplaceable app data.
+Follow the [Windows setup and installation instructions](../README.md) first. Use a disposable emulator for connected tests. The runner installs and removes test packages and can remove application data. The Phase 01 follow-up uses dedicated API 29 and 37 virtual devices. Start with capture permissions ungranted for the rationale test. The connected runner installs its own test build. Do not use a personal device containing irreplaceable app data.
 
 ## Automated checks
 
@@ -64,7 +64,7 @@ This builds an unsigned optimized APK and app bundle. For an authorized distribu
 
 ## Opt-in recording test
 
-The regular suite leaves capture off. The separate test below **records a real video with audio and keeps it**. Use only a dedicated test device with consent, a nonprivate scene and one connected ADB target. Grant camera and microphone in the app first. The API 37 emulator run used emulated cameras, disabled host audio and ADB test grants. The test requires a working microphone path, starts the recommended mode, waits for recording, stops it, checks video and AAC samples, and decodes a frame from the new file.
+The regular suite leaves capture off. The separate test below **records a real video with audio and keeps it**. Use only a dedicated test device with consent, a nonprivate scene and one connected ADB target. Grant camera and microphone in the app first. The API 37 emulator run used emulated cameras, disabled host audio and ADB test grants. The test requires a working microphone path, starts the recommended mode, waits for recording, stops it, checks video and AAC samples, and decodes a frame from the new file. It copies that take to a temporary pending row, verifies that active work is skipped, simulates losing the in-process claim and checks that recovery publishes the copy exactly once. The test removes the copy.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
@@ -82,7 +82,7 @@ Use a dedicated API 29+ phone with space for the test, a nonprivate test scene a
 1. Open Professional Camera. Deny camera access once, try again, and test the settings link after Android blocks prompts. Grant access and check the preview. Deny microphone access, choose silent video and confirm there is no audio track. Enable the microphone from the camera screen, grant it, and confirm the mic indicator appears during recording. Check Settings after both grant and revocation.
 2. Open the information icon. Compare front and rear camera sizes, exposure ranges, encoder names, hardware labels and checked combinations. Verify missing modes cannot be selected. Switch cameras before each series. On fixed-focus or single-lens hardware check that the unavailable controls stay inactive. On supported hardware tap near and far targets, drag zoom to both ends and check framing and focus during playback.
 3. Tap the quality row. Select highest sustainable quality, then each offered 720p, 1080p, 1440p and 4K option, both AVC and HEVC, and each offered rate, including variable ranges. Record a moving subject for at least 30 seconds per combination. Compare target with file metadata and measured rate. Verify no silent downgrade. Repeat one take for 10 minutes and the recommended mode for 60 minutes where safe. Stop on a thermal warning. Keep actual failures and unsupported modes in separate columns.
-4. Test 0, 3, 5 and 10 second countdowns. Cancel once using Back and once using the square. Confirm no empty gallery item. Start again and verify elapsed time begins with recording. Stop promptly, double tap Stop, then start a new take only after finalization. Repeat in portrait, both landscape directions and with rotation during a take. The capture orientation should follow the starting display. Verify all corners, front-camera text direction, aspect ratio and playback in two players. No zoom slider, timer, focus ring, system bar or other UI should be visible.
+4. Test 0, 3, 5 and 10 second countdowns. Cancel once using Back and once using the square. Confirm no empty gallery item. Start again and verify elapsed time begins with recording. Stop promptly, double tap Stop, then start a new take only after finalization. Repeat in portrait, both landscape directions and with rotation during a take. The capture orientation should follow the physical device at the shutter press, falling back to the starting display without a usable sensor. Repeat with auto-rotate locked. Check that taps outside the fitted preview do not move focus. Verify all corners, front-camera text direction, aspect ratio and playback in two players. No zoom slider, timer, focus ring, system bar or other UI should be visible.
 5. With sound enabled, record a visible clap with a sharp sound near the microphone at the start and end of a long take. Inspect the first frame of hand contact against the waveform onset in an editor. Log signed offsets in milliseconds and drift. Target absolute error is at most 50 ms at both ends. Similar track durations alone cannot establish sync. Verify intelligibility, dropouts and interruption behavior when the microphone privacy switch changes.
 6. Verify the estimate against elapsed time and resulting bytes. On a spare volume or isolated test device check the low-storage warning, automatic stop and subsequent retry after space is restored. Check interruption by Home, lock screen, another camera client and a normal phone call. Confirm the camera indicator clears and playable files appear once under Movies/CueLens. Test returning, switching lens and starting another take. Do not deliberately overheat a phone.
 7. Optional desktop verification with FFmpeg tools on a copy of each test clip follows. Check for one H.264 or HEVC stream and AAC only when selected. Review the rotation tag or display matrix, nominal and average rate and all decode errors.
@@ -91,6 +91,14 @@ Use a dedicated API 29+ phone with space for the test, a nonprivate test scene a
 ffprobe -v error -show_streams -show_format -of json .\take.mp4
 ffmpeg -v error -i .\take.mp4 -f null -
 ```
+
+## Phase 01 recovery and guard checks
+
+1. On a disposable device, interrupt a test recording with Home, return and check the result. For a separate process-loss test use `adb shell am force-stop app.cuelens` during a nonprivate take. Reopen Professional Camera. Verify an empty pending item disappears, a finalized playable item is published once, or damaged data stays pending with an explanation. Never expect an interrupted MP4 to be repairable.
+2. For damaged output choose **Save raw copy in Downloads** and check the copy under Download/CueLens. Verify the original remains pending. Ensure another app’s media, already published clips and active writes stay untouched.
+3. Compare measured fps in diagnostics with an external inspection. After a slow result, reopen the camera, verify automatic selection excludes that combination, then manually retest it. A successful measurement should restore eligibility. Try each available SD fallback as well.
+4. Test Android microphone mute and a quiet scene separately. Confirm the mute warning before capture and a silence warning after three seconds without a signal. Verify that a returning signal clears the live silence indicator. Confirm an audio interruption never discards a playable video.
+5. On an emulator only, use `adb shell dumpsys battery unplug` and `adb shell dumpsys battery set level 9` for the warning. Change the level to 2 during a test take and check finalization. Always restore with `adb shell dumpsys battery reset`. Repeat on a charged device to confirm recovery.
 
 ## Dependency changes
 

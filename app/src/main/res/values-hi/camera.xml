@@ -64,4 +64,21 @@
     <string name="slow_mode">पिछली रिकॉर्डिंग में लक्ष्य से कम fps</string>
     <string name="ready">तैयार</string>
     <string name="done">हो गया</string>
+    <string name="battery_low">बैटरी कम है। जल्द चार्जर लगाएँ।</string>
+    <string name="battery_stop">बैटरी बहुत कम है। रिकॉर्डिंग के लिए चार्जर लगाएँ।</string>
+    <string name="audio_quiet">3 सेकंड से माइक का सिग्नल नहीं मिला। माइक जाँचें।</string>
+    <string name="audio_muted">Android में माइक म्यूट है। इसे चालू करें या बिना आवाज़ के रिकॉर्ड करें।</string>
+    <string name="track_timing">आवाज़ और वीडियो ट्रैक के समय में 50 मिलीसेकंड से अधिक अंतर है। वीडियो चलाकर जाँचें।</string>
+    <string name="history_failed">प्रदर्शन के सहेजे गए परिणाम नहीं मिले। चुना गया मोड जाँचें।</string>
+    <string name="measured_fps">पिछली रिकॉर्डिंग · %1$.1f fps मापा गया</string>
+    <string name="recovered_movies">Movies/CueLens में %1$d अधूरे वीडियो मिले। चलाकर जाँचें।</string>
+    <string name="recovery_failed">रिकवरी पूरी नहीं हुई। खाली जगह जाँचें और फिर कोशिश करें।</string>
+    <string name="recovery_available">%1$d अधूरी फ़ाइलें हट सकती हैं। मरम्मत के लिए एक कॉपी सहेजें।</string>
+    <string name="preserve_bytes">डाउनलोड में अधूरी फ़ाइल सहेजें</string>
+    <string name="preserved">Download/CueLens में कॉपी सहेजी गई। हो सकता है यह न चले।</string>
+    <string name="preview_crop">प्रीव्यू और वीडियो की फ़्रेमिंग अलग है। किनारे जाँचें।</string>
+    <string name="system_encoder">सिस्टम का डिफ़ॉल्ट</string>
+    <string name="encoder_note">हर कोडेक का एन्कोडर Android चुनता है। अन्य इंस्टॉल किए गए एन्कोडर शायद उपलब्ध न हों।</string>
+    <string name="no_auto">कोई सुझाया मोड नहीं है। जाँचा गया विकल्प खुद चुनें।</string>
+    <string name="rotate_capture">स्क्रीन रोटेशन लॉक होने पर भी वीडियो डिवाइस की दिशा में रिकॉर्ड होगा।</string>
 </resources>

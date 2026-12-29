@@ -2,6 +2,7 @@ package app.cuelens.feature
 
 import android.hardware.display.DisplayManager
 import android.text.format.Formatter
+import android.view.OrientationEventListener
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
@@ -97,9 +98,16 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
         }
     }
     LifecycleResumeEffect(engine) {
+        val orientation = object : OrientationEventListener(context) {
+            override fun onOrientationChanged(degrees: Int) = engine.orientation(degrees)
+        }
+        if (orientation.canDetectOrientation()) orientation.enable()
         preview.display?.let { engine.rotate(it.rotation) }
         engine.resume()
-        onPauseOrDispose { engine.pause() }
+        onPauseOrDispose {
+            orientation.disable()
+            engine.pause()
+        }
     }
     val ui by engine.state.collectAsStateWithLifecycle()
     val take by engine.writer.state.collectAsStateWithLifecycle()
@@ -175,9 +183,10 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                                 }, enabled = idle && ui.catalog?.audioAvailable == true, modifier = Modifier.weight(1f)) {
                                     Text(stringResource(micLabel), textAlign = TextAlign.Center)
                                 }
-                                val level = take.free?.let { ui.mode?.space(it, sound) }
+                                val level = take.free?.let { ui.mode?.space(it, sound, take.throughput) }
                                 val canStart = ui.streaming && ui.mode != null && ui.mode !in ui.rejected &&
                                     level != null && level != SpaceLevel.Stop && !take.hot &&
+                                    !take.batteryCritical && !take.preserving && !(sound && take.muted && !ask) &&
                                     take.publication != Publication.Pending
                                 Shutter(take.stage, canStart, ::shutter)
                                 val lenses = ui.catalog?.lenses.orEmpty()
@@ -199,7 +208,7 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                             }
                             val free = take.free?.let { stringResource(R.string.available, Formatter.formatShortFileSize(context, it)) }
                             val estimate = ui.mode?.let { stringResource(R.string.estimate,
-                                Formatter.formatShortFileSize(context, it.bytesPerMinute(sound))) }
+                                Formatter.formatShortFileSize(context, it.bytesPerMinute(sound, take.throughput))) }
                             Text(listOfNotNull(estimate, free).joinToString("  ·  "),
                                 textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
@@ -219,7 +228,10 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                     close()
                 }
             }
-            Panel.Diagnostics -> CameraPanel(R.string.diagnostics, close) { Diagnostics(ui) }
+            Panel.Diagnostics -> CameraPanel(R.string.diagnostics, close) {
+                take.lastFps?.let { Text(stringResource(R.string.measured_fps, it)) }
+                Diagnostics(ui)
+            }
             null -> Unit
         }
     }
@@ -300,17 +312,28 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
         CircularProgressIndicator(Modifier.align(Alignment.Center))
     }
     val audio = if (take.stage == Stage.Idle) sound else take.audio
-    val level = take.free?.let { ui.mode?.space(it, audio) }
+    val level = take.free?.let { ui.mode?.space(it, audio, take.throughput) }
     val warning = when {
         take.hot -> R.string.heat_stop
+        take.batteryCritical -> R.string.battery_stop
         level == SpaceLevel.Stop -> R.string.low_stop
         level == SpaceLevel.Warn -> R.string.low_warning
         take.free == null && ui.streaming -> R.string.read_space
+        take.batteryLow -> R.string.battery_low
         else -> null
     }
-    val notices = listOfNotNull(ui.issue?.message, take.issue?.message, take.publication?.message,
-        warning, if (ui.mode?.hardware == false) R.string.software else null).distinct()
-    if (notices.isNotEmpty()) {
+    val notices = listOfNotNull(warning, ui.issue?.message, take.issue?.message,
+        R.string.audio_muted.takeIf { audio && take.muted },
+        R.string.audio_quiet.takeIf { take.quiet && !take.muted },
+        R.string.track_timing.takeIf { take.timingWarning },
+        take.publication?.message,
+        R.string.history_failed.takeIf { take.historyFailed },
+        R.string.preview_crop.takeIf { ui.framingDiffers },
+        R.string.rotate_capture.takeIf { ui.rotationDiffers && take.stage == Stage.Idle },
+        R.string.software.takeIf { ui.mode?.hardware == false }).distinct()
+    val recovery = take.stage == Stage.Idle && (take.recoveryFailed || take.incomplete > 0 ||
+        take.recovered > 0 || take.preserved || take.preserving)
+    if (notices.isNotEmpty() || recovery) {
         Column(Modifier.align(Alignment.TopCenter).padding(Space.sm).widthIn(max = 440.dp)
             .heightIn(max = 144.dp).background(Color.Black.copy(alpha = .78f), MaterialTheme.shapes.medium)
             .verticalScroll(rememberScrollState()).padding(horizontal = Space.md, vertical = Space.sm)
@@ -318,9 +341,22 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
             horizontalAlignment = Alignment.CenterHorizontally) {
             for (notice in notices) Text(stringResource(notice), style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center)
-            if (take.stage == Stage.Idle && take.publication == Publication.Pending) {
+            if (recovery) {
+                if (take.recovered > 0) Text(stringResource(R.string.recovered_movies, take.recovered))
+                if (take.recoveryFailed) Text(stringResource(R.string.recovery_failed))
+                if (take.preserved) Text(stringResource(R.string.preserved))
+                if (take.incomplete > 0) {
+                    Text(stringResource(R.string.recovery_available, take.incomplete))
+                    TextButton(onClick = engine.writer::preserve, enabled = !take.preserving) {
+                        Text(stringResource(if (take.preserving) R.string.saving else R.string.preserve_bytes))
+                    }
+                }
+            }
+            if (take.stage == Stage.Idle && (take.publication == Publication.Pending || take.recoveryFailed)) {
                 TextButton(onClick = engine.writer::retryPublication) { Text(stringResource(R.string.retry)) }
-            } else if (take.stage == Stage.Idle && (ui.issue != null || take.issue != null || take.free == null)) {
+            } else if (take.stage == Stage.Idle && (ui.issue in listOf(CameraIssue.Busy, CameraIssue.Hardware,
+                    CameraIssue.Configuration, CameraIssue.Disabled, CameraIssue.Inspection, CameraIssue.NoLens) ||
+                    take.issue == CaptureIssue.Encoder || take.free == null)) {
                 TextButton(onClick = engine::scan) { Text(stringResource(R.string.retry)) }
             }
         }

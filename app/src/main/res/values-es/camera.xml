@@ -64,4 +64,21 @@
     <string name="slow_mode">Menos fps de los previstos en una toma anterior</string>
     <string name="ready">Listo</string>
     <string name="done">Listo</string>
+    <string name="battery_low">Batería baja. Conecta el cargador pronto.</string>
+    <string name="battery_stop">Batería crítica. Conecta el cargador para grabar.</string>
+    <string name="audio_quiet">Sin señal del micrófono durante 3 segundos. Revisa el micrófono.</string>
+    <string name="audio_muted">Android ha silenciado el micrófono. Actívalo o graba sin sonido.</string>
+    <string name="track_timing">Los tiempos de audio y vídeo difieren en más de 50 ms. Revisa la reproducción.</string>
+    <string name="history_failed">No se pudo acceder al rendimiento guardado. Revisa el modo.</string>
+    <string name="measured_fps">Última toma · %1$.1f fps medidos</string>
+    <string name="recovered_movies">Vídeos recuperados en Movies/CueLens · %1$d. Revisa la reproducción.</string>
+    <string name="recovery_failed">No se pudo completar la recuperación. Comprueba el espacio y vuelve a intentarlo.</string>
+    <string name="recovery_available">Hay %1$d archivos incompletos que pueden caducar. Guarda una copia para intentar repararlos.</string>
+    <string name="preserve_bytes">Guardar copia en Descargas</string>
+    <string name="preserved">Copia guardada en Download/CueLens. Es posible que no se reproduzca.</string>
+    <string name="preview_crop">El encuadre de la vista previa difiere del vídeo. Comprueba los bordes.</string>
+    <string name="system_encoder">Predeterminado del sistema</string>
+    <string name="encoder_note">Android elige el codificador de cada códec. Algunas alternativas instaladas pueden no estar disponibles.</string>
+    <string name="no_auto">No hay un modo recomendado. Elige una opción comprobada para probarla.</string>
+    <string name="rotate_capture">El vídeo sigue la orientación del dispositivo aunque la pantalla esté bloqueada.</string>
 </resources>

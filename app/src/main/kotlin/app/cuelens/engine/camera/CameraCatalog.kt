@@ -39,7 +39,7 @@ data class Lens(
     val canFocus: Boolean,
 )
 
-data class Encoder(val codec: VideoCodec, val name: String, val hardware: Boolean)
+data class Encoder(val codec: VideoCodec, val name: String, val hardware: Boolean, val preferred: Boolean = false)
 
 data class Catalog(
     val lenses: List<Lens>,
@@ -48,17 +48,20 @@ data class Catalog(
     val incomplete: Boolean,
 )
 
-private val tiers = mapOf(
+private val tiers = listOf(
     Quality.UHD to Size(3840, 2160),
     Quality.QHD to Size(2560, 1440),
     Quality.FHD to Size(1920, 1080),
     Quality.HD to Size(1280, 720),
+    Quality.SD to Size(720, 480),
+    Quality.SD to Size(640, 480),
 )
 
 internal class Streams(quality: Quality, codec: VideoCodec, bitrate: Int) {
     val preview = Preview.Builder().setResolutionSelector(
         ResolutionSelector.Builder()
-            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+            .setAspectRatioStrategy(if (quality == Quality.SD) AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+                else AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
             .build(),
     ).build()
     val video = VideoCapture.Builder(
@@ -72,7 +75,7 @@ internal class Streams(quality: Quality, codec: VideoCodec, bitrate: Int) {
     ).setDynamicRange(DynamicRange.SDR).build()
 
     constructor(mode: VideoMode) : this(
-        tiers.entries.single { it.value == Size(mode.width, mode.height) }.key,
+        tiers.single { it.second == Size(mode.width, mode.height) }.first,
         mode.codec, mode.bitrate,
     )
 
@@ -111,7 +114,12 @@ internal class CameraCatalog {
             it.lensFacing == CameraSelector.LENS_FACING_BACK || it.lensFacing == CameraSelector.LENS_FACING_FRONT
         }.mapNotNull { info -> probe { inspectLens(info, defaults) } }.sortedBy { it.front }
         val audio = microphone && all.any { MediaFormat.MIMETYPE_AUDIO_AAC in it.supportedTypes }
-        return Catalog(lenses, encoders, audio, incomplete)
+        val detected = encoders.map { installed ->
+            installed.copy(preferred = defaults.any { (type, info) ->
+                type == installed.codec && info.name == installed.name
+            })
+        }
+        return Catalog(lenses, detected, audio, incomplete)
     }
 
     private suspend fun inspectLens(
@@ -132,15 +140,20 @@ internal class CameraCatalog {
             for ((quality, size) in tiers) {
                 currentCoroutineContext().ensureActive()
                 if (quality !in qualities || size !in sizes) continue
+                // CameraX selects the first encoder-compatible SD size for this camera.
+                if (quality == Quality.SD && size != tiers.firstOrNull { (tier, candidate) ->
+                        tier == Quality.SD && candidate in sizes &&
+                            caps.videoCapabilities?.isSizeSupported(candidate.width, candidate.height) == true
+                    }?.second) continue
                 val duration = probe { map.getOutputMinFrameDuration(ImageFormat.PRIVATE, size) } ?: continue
                 val base = probe { Streams(quality, codec, VideoPolicy.targetBitrate(size.height, 30)) } ?: continue
                 val ranges = probe {
                     camera.getSupportedFrameRateRanges(base.session()).map { FrameRate(it.lower, it.upper) }.toSet()
                 } ?: continue
-                // Prefer a fixed AE range when both fixed and variable targets exist.
-                val rates = ranges.groupBy { it.max }.values.map { group -> group.maxBy { it.min } }
-                for (rate in rates.sortedBy { it.max }) {
+                // Only discard the variable alternative after a fixed session validates.
+                for (rate in ranges.sortedWith(compareBy<FrameRate> { it.max }.thenByDescending { it.min })) {
                     currentCoroutineContext().ensureActive()
+                    if (modes.any { it.width == size.width && it.codec == codec && it.rate.max == rate.max }) continue
                     probe {
                         val video = checkNotNull(caps.videoCapabilities)
                         val bitrate = video.bitrateRange.clamp(VideoPolicy.targetBitrate(size.height, rate.max))

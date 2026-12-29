@@ -19,19 +19,25 @@ data class VideoMode(
     val bitrate: Int,
     val performanceConfirmed: Boolean,
 ) {
-    fun bytesPerMinute(audio: Boolean): Long =
-        (bitrate.toLong() + if (audio) AUDIO_BITRATE else 0) * 60 / 8
+    // Include a 2% budget for MP4 sample tables, metadata and rate variation.
+    // Once the encoder has settled, use observed throughput if it is higher.
+    fun bytesPerMinute(audio: Boolean, observed: Long = 0): Long {
+        val target = (bitrate.toLong() + if (audio) AUDIO_BITRATE else 0) * 60 / 8
+        val payload = maxOf(target, observed)
+        return payload + payload / 50
+    }
 
     // Keep room for filesystem updates, muxer finalization and a short burst above target.
-    fun reserve(audio: Boolean) = maxOf(64L * 1024 * 1024, bytesPerMinute(audio) / 6)
+    fun reserve(audio: Boolean, observed: Long = 0) =
+        maxOf(64L * 1024 * 1024, bytesPerMinute(audio, observed) / 6)
 
     // Short takes and the first keyframe are too noisy to use for automatic selection.
     fun missedTarget(frames: Long, durationUs: Long): Boolean =
         frames > 0 && durationUs >= 2_000_000 && frames * 1_000_000.0 / durationUs < rate.min * 0.90
 
-    fun space(free: Long, audio: Boolean): SpaceLevel = when {
-        free <= reserve(audio) -> SpaceLevel.Stop
-        free <= reserve(audio) + bytesPerMinute(audio) -> SpaceLevel.Warn
+    fun space(free: Long, audio: Boolean, observed: Long = 0): SpaceLevel = when {
+        free <= reserve(audio, observed) -> SpaceLevel.Stop
+        free <= reserve(audio, observed) + bytesPerMinute(audio, observed) -> SpaceLevel.Warn
         else -> SpaceLevel.Ok
     }
 

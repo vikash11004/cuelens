@@ -120,9 +120,11 @@ internal fun Diagnostics(ui: CameraUi) {
     if (catalog.incomplete) Text(stringResource(R.string.scan_error))
     Text(stringResource(R.string.session_info), style = MaterialTheme.typography.bodyMedium)
     Text(stringResource(R.string.encoders), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.encoder_note), style = MaterialTheme.typography.bodyMedium)
     for (encoder in catalog.encoders) {
         val type = stringResource(if (encoder.hardware) R.string.hardware else R.string.software)
-        Text("${encoder.codec.label} · $type\n${encoder.name}")
+        val preferred = if (encoder.preferred) " · " + stringResource(R.string.system_encoder) else ""
+        Text("${encoder.codec.label} · $type$preferred\n${encoder.name}")
     }
     if (catalog.encoders.isEmpty()) Text(stringResource(R.string.unavailable))
     Text(stringResource(R.string.mic) + " · " +
@@ -150,6 +152,7 @@ internal fun Diagnostics(ui: CameraUi) {
 internal val CameraIssue.message: Int
     get() = when (this) {
         CameraIssue.NoLens -> R.string.no_lens
+        CameraIssue.NoAuto -> R.string.no_auto
         CameraIssue.Inspection -> R.string.scan_error
         CameraIssue.Configuration -> R.string.unsupported
         CameraIssue.Hardware -> R.string.hardware_error
@@ -166,6 +169,7 @@ internal val CaptureIssue.message: Int
         CaptureIssue.Storage -> R.string.read_space
         CaptureIssue.Space -> R.string.low_stop
         CaptureIssue.Heat -> R.string.heat_stop
+        CaptureIssue.Battery -> R.string.battery_stop
         CaptureIssue.Audio -> R.string.audio_error
         CaptureIssue.Interrupted -> R.string.interrupted
         CaptureIssue.Encoder -> R.string.encoder_error

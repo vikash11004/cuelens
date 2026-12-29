@@ -53,8 +53,10 @@ class RecordingTest {
     }
 
     @Test fun storageCalculationsUseLongsAndKeepFinalizationReserve() {
-        assertEquals(450_960_000L, uhd.bytesPerMinute(true))
-        assertEquals(450_000_000L, uhd.bytesPerMinute(false))
+        assertEquals(459_979_200L, uhd.bytesPerMinute(true))
+        assertEquals(459_000_000L, uhd.bytesPerMinute(false))
+        assertEquals(510_000_000L, uhd.bytesPerMinute(false, 500_000_000L))
+        assertEquals(SpaceLevel.Stop, uhd.space(80_000_000, false, 500_000_000L))
         val reserve = uhd.reserve(true)
         assertEquals(SpaceLevel.Stop, uhd.space(reserve, true))
         assertEquals(SpaceLevel.Warn, uhd.space(reserve + 1, true))

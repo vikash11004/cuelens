@@ -1,5 +1,7 @@
 # CueLens for Android
 
+Version 0.1.1 includes [Phase 01 recording fixes and validation](docs/PHASE_01_HARDENING.md). Open Professional Camera to retry unfinished clips. If a video cannot be decoded, you can save the raw bytes locally for possible repair.
+
 Phase 01 adds offline video capture under **Professional Camera**. Allow camera access there, use the quality row to choose a checked recording mode and countdown, then choose microphone or silent video. The red button starts a take and the square stops it. Wait for the save result before leaving. Published MP4 files are in **Movies/CueLens**. Open the information icon to inspect both cameras and encoders.
 
 Settings retains appearance, local storage, script count, permission status and the optional file access check. Camera and Teleprompter, Standalone Teleprompter, Scripts, Media Library and Device Pairing are still unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.

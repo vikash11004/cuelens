@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 
 private val recovered = booleanPreferencesKey("theme_recovered")
 internal val repairSettings = ReplaceFileCorruptionHandler<androidx.datastore.preferences.core.Preferences> {
-    // This store contains appearance only. Keep the notice until a choice is saved.
+    // A reset also clears temporary capture history. Keep the notice until a theme is saved.
     preferencesOf(recovered to true)
 }
 

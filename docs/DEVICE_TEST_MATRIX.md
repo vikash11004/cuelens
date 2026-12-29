@@ -1,5 +1,16 @@
 # Device test matrix
 
+## Phase 01 follow-up · 0.1.1
+
+See [recording evidence](PHASE_01_HARDENING.md) and [manual checks](TESTING.md#phase-01-recovery-and-guard-checks).
+
+| Environment | Checks | Result |
+| --- | --- | --- |
+| Windows and SDK 37.2 | Debug and release builds, JVM tests, lint and APK signature | Passed, 23 JVM tests, clean lint, v2 debug signature |
+| API 29 AOSP x86_64 emulator | Regular suite and opt-in recording, pending recovery and raw copy | 17 + 1 passed. Final SD clip measured 28.19 fps with AAC. Earlier 720p take missed its target. |
+| API 37 Medium Phone x86_64 emulator | Same regular and opt-in tests | 17 + 1 passed. 720p AVC with AAC measured 20.12 fps. Timing and throughput targets remain open. |
+| Physical phones and foldables | Hardware codecs, 1080p through 4K, acoustic sync, sustained load, focus, sensor and hinge behavior | Pending. No physical hardware connected. |
+
 ## Phase 01 · 0.1.0
 
 [Camera report](PHASE_01_REPORT.md) · [Test procedure](TESTING.md#phase-01-physical-camera-checklist)

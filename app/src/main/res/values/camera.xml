@@ -64,4 +64,21 @@
     <string name="slow_mode">Below target fps on a previous take</string>
     <string name="ready">Ready</string>
     <string name="done">Done</string>
+    <string name="battery_low">Battery low. Connect power soon.</string>
+    <string name="battery_stop">Battery critically low. Connect power to record.</string>
+    <string name="audio_quiet">No microphone signal for 3 seconds. Check the microphone.</string>
+    <string name="audio_muted">Android has muted the microphone. Enable it or select silent video.</string>
+    <string name="track_timing">Audio and video track boundaries differ by over 50 ms. Check playback.</string>
+    <string name="history_failed">Couldn’t access saved performance results. Check the selected mode.</string>
+    <string name="measured_fps">Last take · %1$.1f fps measured</string>
+    <string name="recovered_movies">Videos recovered to Movies/CueLens · %1$d. Check playback.</string>
+    <string name="recovery_failed">Couldn’t finish recovery. Check free space and retry.</string>
+    <string name="recovery_available">Unfinished files · %1$d. Save a raw copy before Android removes them.</string>
+    <string name="preserve_bytes">Save raw copy in Downloads</string>
+    <string name="preserved">Raw copy saved in Download/CueLens. It may not play.</string>
+    <string name="preview_crop">Preview framing differs from the video. Check the edges of your take.</string>
+    <string name="system_encoder">System default</string>
+    <string name="encoder_note">Android selects the encoder for each codec. Installed alternatives may be unavailable to the recorder.</string>
+    <string name="no_auto">No recommended mode. Choose a checked option to try it manually.</string>
+    <string name="rotate_capture">Video orientation follows the device even when display rotation is locked.</string>
 </resources>

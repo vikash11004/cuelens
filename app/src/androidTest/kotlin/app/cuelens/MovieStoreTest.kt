@@ -8,6 +8,9 @@ import app.cuelens.domain.VideoCodec
 import app.cuelens.domain.VideoMode
 import app.cuelens.engine.camera.MovieStore
 import app.cuelens.engine.camera.Publication
+import app.cuelens.data.CaptureHistory
+import app.cuelens.data.settingsStore
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -16,6 +19,20 @@ class MovieStoreTest {
     private val store = MovieStore(resolver)
     private val mode = VideoMode("test", 1280, 720, FrameRate(30, 30), VideoCodec.AVC,
         "test", true, 5_000_000, false)
+
+    @Test fun rateHistoryIsSpecificExpiresAndClearsAfterRetest() = runBlocking {
+        val settings = InstrumentationRegistry.getInstrumentation().targetContext.settingsStore
+        val modes = listOf(mode, mode.copy(cameraId = "other"), mode.copy(bitrate = 4_000_000))
+        try {
+            CaptureHistory(settings).record(mode, true, 100)
+            assertEquals(setOf(mode), CaptureHistory(settings).slow(modes, 200))
+            assertTrue(CaptureHistory(settings).slow(modes, 86_400_100).isEmpty())
+            CaptureHistory(settings).record(mode, false)
+            assertTrue(CaptureHistory(settings).slow(modes, 200).isEmpty())
+        } finally {
+            CaptureHistory(settings).record(mode, false)
+        }
+    }
 
     @Test fun emptyTakeIsPendingThenRemoved() {
         val movie = store.create()
@@ -46,6 +63,15 @@ class MovieStoreTest {
                 assertEquals(1, it.getInt(0))
             }
             assertArrayEquals(bytes, resolver.openInputStream(movie.uri)?.use { it.readBytes() })
+            val owner = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+            assertTrue(movie.uri in MovieStore(resolver).recover(owner, movie.uri).incomplete)
+            val copy = store.preserve(movie.uri)
+            try {
+                assertArrayEquals(bytes, resolver.openInputStream(copy)?.use { it.readBytes() })
+                assertArrayEquals(bytes, resolver.openInputStream(movie.uri)?.use { it.readBytes() })
+            } finally {
+                resolver.delete(copy, null, null)
+            }
         } finally {
             resolver.delete(movie.uri, null, null)
         }

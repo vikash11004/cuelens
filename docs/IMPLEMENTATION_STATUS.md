@@ -1,6 +1,6 @@
 # Implementation status
 
-**Phase 01 · Native recording** is implemented in version 0.1.0. See the [camera report](PHASE_01_REPORT.md), [foundation report](PHASE_00_HARDENING.md) and [device matrix](DEVICE_TEST_MATRIX.md). Physical camera validation remains open.
+**Phase 01 · Native recording** is implemented in version 0.1.1. See the [hardening report](PHASE_01_HARDENING.md) for the latest build. See the [camera report](PHASE_01_REPORT.md), [foundation report](PHASE_00_HARDENING.md) and [device matrix](DEVICE_TEST_MATRIX.md). Physical camera validation remains open.
 
 | Scope | Delivered |
 | --- | --- |
@@ -23,4 +23,4 @@
 | Device Pairing | Unavailable, information only |
 | Settings | Change appearance, review local data and permission status, test file access |
 
-The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off. Phase 02 and later work remain unstarted.
+The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. Opening Professional Camera also retries pending publication, protects active rows, offers a raw copy for damaged files and loads 24-hour rate history. Capture now monitors silence, track timing, battery, storage throughput and framing. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off. Phase 02 and later work remain unstarted.

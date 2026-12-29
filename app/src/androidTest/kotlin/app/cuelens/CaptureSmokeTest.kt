@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import android.os.ParcelFileDescriptor
+import app.cuelens.engine.camera.MovieStore
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import androidx.compose.ui.test.*
@@ -73,6 +75,20 @@ class CaptureSmokeTest {
         } finally {
             metadata.release()
         }
-        // Preserve the test clip for manual playback and inspection.
+        // Emulate loss of process state after muxing. Keep the real take intact.
+        val resolver = context.contentResolver
+        val store = MovieStore(resolver)
+        val row = store.create()
+        try {
+            checkNotNull(resolver.openInputStream(uri)).use { input ->
+                ParcelFileDescriptor.AutoCloseOutputStream(row.open()).use { input.copyTo(it) }
+            }
+            assertEquals(0, store.recover(context.packageName, row.uri).saved)
+            row.abandonForTest()
+            assertEquals(1, MovieStore(resolver).recover(context.packageName, row.uri).saved)
+            assertEquals(0, store.recover(context.packageName, row.uri).saved)
+        } finally {
+            resolver.delete(row.uri, null, null)
+        }
     }
 }

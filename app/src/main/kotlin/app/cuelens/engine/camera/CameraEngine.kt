@@ -18,12 +18,14 @@ import androidx.lifecycle.Observer
 import app.cuelens.domain.Stage
 import app.cuelens.domain.VideoMode
 import app.cuelens.domain.VideoPolicy
+import app.cuelens.domain.cameraRotation
+import app.cuelens.domain.fitsPreview
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.TimeUnit
 
-enum class CameraIssue { NoLens, Inspection, Configuration, Hardware, Busy, Disabled, Focus, Zoom, Fallback }
+enum class CameraIssue { NoLens, Inspection, Configuration, Hardware, Busy, Disabled, Focus, Zoom, Fallback, NoAuto }
 
 data class CameraUi(
     val catalog: Catalog? = null,
@@ -36,6 +38,8 @@ data class CameraUi(
     val minZoom: Float = 1f,
     val maxZoom: Float = 1f,
     val rejected: Set<VideoMode> = emptySet(),
+    val framingDiffers: Boolean = false,
+    val rotationDiffers: Boolean = false,
 )
 
 // Only the camera destination owns these use cases. Never unbind unrelated clients.
@@ -59,6 +63,8 @@ internal class CameraEngine(
     private var timeout: Job? = null
     private var resumed = false
     private var rotation = 0
+    private var physicalRotation: Int? = null
+    private var preview: Preview? = null
 
     init {
         scope.launch {
@@ -116,6 +122,7 @@ internal class CameraEngine(
                     CameraCatalog().inspect(infos,
                         context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE))
                 }
+                writer.loadHistory(catalog.lenses.flatMap { it.modes })
                 ui = ui.copy(catalog = catalog)
                 val lens = catalog.lenses.firstOrNull { it.id == previous } ?: catalog.lenses.firstOrNull()
                 if (lens == null) ui = ui.copy(issue = CameraIssue.NoLens)
@@ -158,7 +165,12 @@ internal class CameraEngine(
                 val size = checkNotNull(pair.video.resolutionInfo).resolution
                 require(maxOf(size.width, size.height) == mode.width && minOf(size.width, size.height) == mode.height)
                 streams = pair
+                preview = pair.preview
+                val previewSize = pair.preview.resolutionInfo?.cropRect
+                val ratio = previewSize?.let { maxOf(it.width(), it.height()).toFloat() / minOf(it.width(), it.height()) }
                 ui = ui.copy(mode = mode,
+                    framingDiffers = ratio == null || kotlin.math.abs(ratio - mode.width.toFloat() / mode.height) > 0.015f,
+                    rotationDiffers = (physicalRotation ?: rotation) != rotation,
                     issue = if (requested == null && mode != candidates.first()) CameraIssue.Fallback else null)
                 observe(bound)
                 return
@@ -173,7 +185,9 @@ internal class CameraEngine(
             preview.setSurfaceProvider(view.surfaceProvider)
             val config = SessionConfig(preview)
             session = config
-            ui = ui.copy(issue = CameraIssue.Configuration)
+            this.preview = preview
+            ui = ui.copy(issue = if (candidates.isEmpty() && lens.modes.any { it !in ui.rejected })
+                CameraIssue.NoAuto else CameraIssue.Configuration)
             observe(service.bindToLifecycle(owner, info.cameraSelector, config))
         } catch (_: RuntimeException) {
             unbind()
@@ -193,8 +207,21 @@ internal class CameraEngine(
 
     fun rotate(value: Int) {
         rotation = value
-        streams?.preview?.targetRotation = value
-        if (writer.state.value.stage == Stage.Idle) streams?.video?.targetRotation = value
+        preview?.targetRotation = value
+        updateVideoRotation()
+    }
+
+    fun orientation(degrees: Int) {
+        physicalRotation = cameraRotation(degrees, physicalRotation)
+        updateVideoRotation()
+    }
+
+    private fun updateVideoRotation() {
+        if (writer.state.value.stage != Stage.Idle) return
+        val target = physicalRotation ?: rotation
+        val video = streams?.video ?: return
+        if (video.targetRotation != target) video.targetRotation = target
+        if (ui.rotationDiffers != (target != rotation)) ui = ui.copy(rotationDiffers = target != rotation)
     }
 
     fun record(audio: Boolean, seconds: Int) {
@@ -205,13 +232,18 @@ internal class CameraEngine(
             ui = ui.copy(issue = CameraIssue.Disabled)
             return
         }
-        video.targetRotation = rotation
+        updateVideoRotation()
         writer.record(video, mode, audio, seconds)
     }
 
     fun focus(x: Float, y: Float) {
         val current = camera ?: return
         if (!ui.streaming || ui.lens?.canFocus != true) return
+        val info = preview?.resolutionInfo ?: return
+        val rect = info.cropRect
+        val aspect = if (info.rotationDegrees % 180 == 0) rect.width().toFloat() / rect.height()
+            else rect.height().toFloat() / rect.width()
+        if (!fitsPreview(x, y, view.width, view.height, aspect)) return
         val serial = ++focusRequest
         val point = view.meteringPointFactory.createPoint(x, y)
         val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
@@ -224,7 +256,15 @@ internal class CameraEngine(
         result.addListener({
             if (serial == focusRequest && current == camera && !result.isCancelled) {
                 try {
-                    if (!result.get().isFocusSuccessful) ui = ui.copy(issue = CameraIssue.Focus)
+                    if (!result.get().isFocusSuccessful) {
+                        val reset = current.cameraControl.cancelFocusAndMetering()
+                        reset.addListener({
+                            if (serial == focusRequest && current == camera) {
+                                try { reset.get() } catch (_: Exception) { ui = ui.copy(issue = CameraIssue.Focus) }
+                            }
+                        }, context.mainExecutor)
+                        ui = ui.copy(issue = CameraIssue.Focus)
+                    }
                     else if (ui.issue == CameraIssue.Focus) ui = ui.copy(issue = null)
                 } catch (_: Exception) {
                     ui = ui.copy(issue = CameraIssue.Focus)
@@ -258,6 +298,7 @@ internal class CameraEngine(
         camera?.cameraInfo?.zoomState?.removeObserver(zoomObserver)
         camera = null
         streams = null
+        preview = null
         try {
             session?.let { provider?.unbind(it) }
         } catch (_: RuntimeException) {
@@ -269,6 +310,7 @@ internal class CameraEngine(
 
     fun pause() {
         resumed = false
+        physicalRotation = null
         writer.pause()
         load?.cancel()
         view.previewStreamState.removeObserver(streamObserver)
