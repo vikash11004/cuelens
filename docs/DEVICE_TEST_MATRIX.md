@@ -1,5 +1,21 @@
 # Device test matrix
 
+## Phase 03 · 0.3.0
+
+Follow the [reader procedure](TESTING.md#phase-03-teleprompter). These columns track physical acceptance separately from [emulator evidence](PHASE_03_REPORT.md). Repeat phone cases on API 29 and a recent Android release.
+
+| Mode | Orientations and conditions | Phone | Tablet or foldable |
+| --- | --- | --- | --- |
+| Standalone | Portrait, landscape, split window, system bars hidden, large system type, rotate while reading | Pending | Pending |
+| Rear combined | Portrait and landscape, rotate mid-take, guide at each edge, move and resize while reading | Pending | Pending |
+| Front combined | Portrait and landscape, preview mirror on and off, both text axes, lens-side placement | Pending | Pending |
+| Input and persistence | Local paste, lifecycle, cold resume, brightness and wake restoration, volume keys, Bluetooth keyboard and clicker | Pending | Pending |
+| Sustained capture | Match Professional Camera and combined takes for each checked configuration. Compare frame timestamps, audio offset, thermal state and export | Pending | Pending |
+
+Record model, OS, posture, Android key codes delivered, font scale, lens, codec, resolution, WPM, duration, frame counts and longest frame gap. Check multiple decoded frames during motion for any script, controls or guides. Test short and long scripts against dark and bright scenes. Report unsupported device controls separately.
+
+API 37 emulator checks passed for standalone at 720 × 1280 and 1600 × 1200, combined rear portrait and front landscape with mid-take rotation, and a Professional Camera rear portrait comparison. The large window used a phone emulator with a display override. No Bluetooth hardware was connected.
+
 ## Phase 02 · 0.2.0
 
 Use the [Phase 02 procedure](TESTING.md#phase-02-orientation-and-export) and [evidence report](PHASE_02_REPORT.md). Each physical cell below is a separate acceptance run. No physical device was available.

@@ -18,7 +18,7 @@ Use one connected test device. For a clean repeat once dependencies are cached, 
 | --- | --- |
 | Domain | Appearance decoding, permission decisions, tuple validation, performance ranking, measured frame rates, storage, stop races and retry |
 | App JVM | Failed write and retry, independent database and storage recovery, cancellation, launch isolation and a stalled theme load |
-| Android instrumentation | Room upsert and protected v1 migration, corrupt preferences, raw URI rejection, staging failures and cleanup, pending movie cleanup, manifest policy, permission rationale, five future destinations and Back, accessibility semantics, DataStore and recreation, single and multiple hinges |
+| Android instrumentation | Room upsert and protected v1 migration, corrupt preferences, raw URI rejection, staging failures and cleanup, pending movie cleanup, manifest policy, permission rationale, navigation and Back, accessibility semantics, DataStore and recreation, single and multiple hinges, reader controls and resume |
 
 Find local JVM results under `domain/build/reports/tests/test/` and `app/build/reports/tests/testDebugUnitTest/`. Android reports are under `app/build/reports/androidTests/connected/`. Lint writes `app/build/reports/lint-results-debug.html` and its text counterpart.
 
@@ -37,7 +37,7 @@ Expect package `app.cuelens`, launcher `app.cuelens.MainActivity`, minimum 29 an
 ## Manual checklist
 
 1. Install the APK with the README commands. Launch offline. Confirm the app opens to Home without a sign-in, permission prompt or camera indicator.
-2. Inspect Camera and Teleprompter, Standalone Teleprompter, Scripts, Media Library and Device Pairing. Each row must say **Unavailable**. Open each, verify its name and explanation, then use both the top Back button and Android Back.
+2. Inspect Media Library and Device Pairing. Each row must say **Unavailable**. Open each, verify its name and explanation, then use both the top Back button and Android Back. The three reader routes should open the editor when there is no script.
 3. Open the sliders icon labeled **Settings**. Check for the script count, available storage and **Not allowed** beside Camera and Microphone on a fresh install. A fresh database has zero scripts. Free space depends on the device.
 4. Select Dark, leave the screen and relaunch using the commands below. Confirm Dark remains selected. Repeat with Light. Choose Use device theme and change Android’s theme.
 5. Rotate on Home and Settings. Verify all controls remain reachable by scrolling, with no cutout overlap. Resize in split-screen. On a foldable, exercise book and tabletop postures, then unfold. Check hinge clearance and preservation of the current destination.
@@ -126,6 +126,30 @@ foreach ($front in 'no','yes') {
     }
 }
 ```
+
+## Phase 03 teleprompter
+
+1. Start offline with both capture permissions denied. Open **Scripts** and create a disposable script. Type a title, paste plain text over a selection and add paragraph breaks. Check blank input, empty clipboard, word count and duration. Wait for the save indicator. Reopen the script list, switch scripts and check confirmed deletion.
+2. Choose **Read full screen**. Tap the WPM value for reading settings. Try each font, size, spacing, width, margins, colors and opacity, highlight, guide height and each combination of mirrors. Save a preset, change appearance, then apply it. At 120 WPM a 120-word script should take about a minute plus the chosen countdown.
+3. Start, cancel a countdown, play again, pause, drag through the script, resume and use the round arrow to restart. Hide and restore controls. Rotate, resize, switch apps, return and reopen after a cold start. Check the same passage is visible after reflow, background time is excluded and saved progress resumes paused. Body edits reset progress.
+4. Try brightness at zero and a custom value. The screen should stay awake in the reader and return to its previous settings on exit. Volume keys should work normally by default. Enable them to toggle playback with Volume Up and reset with Volume Down. Pair a keyboard or clicker through Android. Test Space, Enter or Play/Pause to toggle, Home to reset and Page Up/Down, Left/Right or Previous/Next to move five words. Test while the reader has focus.
+5. Choose **Record with script** and grant capture permissions. Drag the upper-left handle toward the active lens and the lower-right handle to resize. Rehearse with Play. Set a countdown, then record from a known position. Verify only one countdown runs, the script starts with the recording and speed can change during the take. Pause, drag, restart and let the script finish. Verify video continues until stopped. Also stop during scrolling and check the reader pauses. Check cancellation, camera failure and app backgrounding.
+6. Complete the [device matrix](DEVICE_TEST_MATRIX.md) and the Phase 02 playback checks. Record matching takes in Professional Camera and combined mode with the same scene, device temperature, codec, lens, resolution and target rate. Include prolonged tests, resizing and fast scrolling. Inspect presentation timestamp gaps and dropped frames, microphone sync, app responsiveness and gallery exports. Review decoded frames for text, guides, controls and system UI.
+
+### Opt-in capture on a disposable synthetic emulator
+
+Use only emulated cameras and disable host audio input. The test writes a sample script and leaves a video in the gallery. Start upright with the default reader settings. After the normal build and tests, run these commands with one emulator connected.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell pm grant app.cuelens android.permission.CAMERA
+adb shell pm grant app.cuelens android.permission.RECORD_AUDIO
+adb shell am instrument -w -e class app.cuelens.CaptureSmokeTest -e allowTestRecording yes -e synthetic yes -e ratio 9:16 -e rotateDuring yes -e prompt yes app.cuelens.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+For landscape, change the emulator acceleration to landscape before starting and pass `-e ratio 16:9`. Add `-e front yes` to switch lenses. Omit `-e prompt yes` for Professional Camera. The test verifies the recording tracks, orientation, sample frames, absence of a bright magenta UI marker, byte-identical export and recovery. The combined run checks reader motion across rotation and pause on stop.
 
 ## Dependency changes
 

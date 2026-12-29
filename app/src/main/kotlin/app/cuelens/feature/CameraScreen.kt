@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.core.view.WindowCompat
 import app.cuelens.Destination
 import app.cuelens.Posture
+import app.cuelens.PromptModel
 import app.cuelens.R
 import app.cuelens.core.*
 import app.cuelens.domain.Access
@@ -54,11 +55,13 @@ import java.util.Locale
 private enum class Panel { Audio, Quality, Diagnostics, Movie }
 
 @Composable
-fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
+internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit,
+    prompts: PromptModel? = null, edit: () -> Unit = {}) {
+    val destination = if (prompts == null) Destination.Camera else Destination.Combined
     val camera = permissions.rememberPermission(DevicePermission.Camera)
     val mic = permissions.rememberPermission(DevicePermission.Microphone)
     if (camera.access != Access.Granted) {
-        AdaptivePage(posture.hinges, header = { Header(Destination.Camera, back) }, first = {
+        AdaptivePage(posture.hinges, header = { Header(destination, back) }, first = {
             Text(stringResource(R.string.camera_intro))
             Grant(camera, R.string.grant_camera)
         })
@@ -123,9 +126,11 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
     val take by engine.writer.state.collectAsStateWithLifecycle()
     val idle = take.stage == Stage.Idle
     var mirror by rememberSaveable { mutableStateOf(true) }
-    var seconds by rememberSaveable { mutableIntStateOf(0) }
+    var cameraSeconds by rememberSaveable { mutableIntStateOf(0) }
+    val seconds = prompts?.style?.seconds ?: cameraSeconds
     var audio by rememberSaveable { mutableStateOf(true) }
     var panel by remember { mutableStateOf<Panel?>(null) }
+    if (prompts != null) PromptSession(prompts, take.stage, panel == null)
     val ask = mic.access != Access.Granted
     val sound = audio && ui.catalog?.audioAvailable == true
     val switchLabel = stringResource(R.string.switch_lens)
@@ -163,7 +168,7 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                             Stage.Starting -> stringResource(R.string.waiting)
                             Stage.Recording -> String.format(Locale.ROOT, "●  %02d:%02d:%02d",
                                 time / 3600, time / 60 % 60, time % 60)
-                            else -> stringResource(R.string.camera)
+                            else -> stringResource(destination.title)
                         }
                         if (idle && take.movie != null) {
                             TextButton(onClick = { panel = Panel.Movie }, modifier = Modifier.weight(1f)) {
@@ -179,9 +184,9 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val wide = maxWidth >= 460.dp && maxWidth > maxHeight
                         val rail = if (wide) minOf(264.dp, maxWidth * .45f) else 0.dp
-                        val footer = if (wide) 0.dp else minOf(184.dp, maxHeight * 0.52f)
+                        val footer = if (wide) 0.dp else minOf(if (prompts == null) 184.dp else 226.dp, maxHeight * 0.52f)
                         Box(Modifier.fillMaxSize().padding(end = rail, bottom = footer).background(Color.Black)) {
-                            Viewfinder(engine, preview, ui, take, sound, mirror)
+                            Viewfinder(engine, preview, ui, take, sound, mirror, prompts)
                         }
                         val controls = if (wide) Modifier.width(rail).fillMaxHeight().align(Alignment.CenterEnd)
                             else Modifier.height(footer).fillMaxWidth().align(Alignment.BottomCenter)
@@ -216,6 +221,7 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                                         if (lenses.size > 1) " ↻" else "")
                                 }
                             }
+                            if (prompts != null) PromptControls(prompts, take.stage, edit)
                             val config = ui.mode?.let { mode ->
                                 "${ui.output?.display?.ratio.orEmpty()}  ·  ${mode.summary}"
                             } ?: stringResource(R.string.video_options)
@@ -253,7 +259,9 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                     Text(stringResource(R.string.unmirrored), style = MaterialTheme.typography.bodyMedium)
                 }
                 HorizontalDivider()
-                Options(ui, take.slow, seconds, { seconds = it }) { mode ->
+                Options(ui, take.slow, seconds, {
+                    if (prompts == null) cameraSeconds = it else prompts.configure(prompts.style.copy(seconds = it))
+                }) { mode ->
                     ui.lens?.let { engine.select(it, mode) }
                     close()
                 }
@@ -291,7 +299,7 @@ private fun Shutter(stage: Stage, ready: Boolean, click: () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: CameraUi, take: TakeState, sound: Boolean, mirror: Boolean) {
+private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: CameraUi, take: TakeState, sound: Boolean, mirror: Boolean, prompts: PromptModel?) {
     var point by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(point) { delay(1200); point = null }
     val previewLabel = stringResource(R.string.preview)
@@ -339,6 +347,10 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
             })
         }
     }
+    if (prompts != null) {
+        FloatingPrompt(prompts)
+        Countdown(prompts.reader.countdown, Modifier.align(Alignment.Center))
+    }
     if (take.stage == Stage.Finalizing) LinearProgressIndicator(Modifier.align(Alignment.Center))
     if (take.stage == Stage.Countdown && take.secondsLeft > 0) {
         Text(take.secondsLeft.toString(), Modifier.align(Alignment.Center)
@@ -371,7 +383,8 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
     val recovery = take.stage == Stage.Idle && (take.recoveryFailed || take.incomplete > 0 ||
         take.recovered > 0 || take.preserved || take.preserving)
     if (notices.isNotEmpty() || recovery) {
-        Column(Modifier.align(Alignment.TopCenter).padding(Space.sm).widthIn(max = 440.dp)
+        Column(Modifier.align(if (prompts == null) Alignment.TopCenter else Alignment.BottomCenter)
+            .padding(bottom = if (prompts != null && ui.maxZoom > ui.minZoom) 60.dp else 0.dp).padding(Space.sm).widthIn(max = 440.dp)
             .heightIn(max = 144.dp).background(Color.Black.copy(alpha = .78f), MaterialTheme.shapes.medium)
             .verticalScroll(rememberScrollState()).padding(horizontal = Space.md, vertical = Space.sm)
             .semantics { liveRegion = LiveRegionMode.Polite },

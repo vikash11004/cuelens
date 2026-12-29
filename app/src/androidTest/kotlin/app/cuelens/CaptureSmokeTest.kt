@@ -30,7 +30,8 @@ class CaptureSmokeTest {
 
     @Test fun captureThenDecodeVideoAndReadAac() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("allowTestRecording") == "yes")
-        val context = ui.activity.applicationContext
+        val activity = ui.activity
+        val context = activity.applicationContext
         for (permission in listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) {
             assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(permission))
         }
@@ -43,12 +44,24 @@ class CaptureSmokeTest {
                 arrayOf(path, context.packageName), null)
             checkNotNull(query).use { while (it.moveToNext()) add(it.getLong(0)) }
         }
-        val before = published()
         val exportPath = "Movies/CueLens/Exports/"
         val existingCopies = published(exportPath)
-        val camera = hasText(context.getString(R.string.camera))
+        val prompting = args.getString("prompt") == "yes"
+        val camera = hasText(context.getString(if (prompting) R.string.scripts else R.string.camera))
         ui.waitUntil(15_000) { ui.onAllNodes(camera).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(camera).performScrollTo().performClick()
+        if (prompting) {
+            ui.waitUntil(15_000) { ui.onAllNodesWithTag("script-body").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithText(context.getString(R.string.new_script)).performClick()
+            ui.waitUntil(15_000) { ui.onAllNodesWithTag("script-body").fetchSemanticsNodes().isNotEmpty() }
+            ui.onNodeWithTag("script-body").performTextReplacement("CueLens clean frame test. ".repeat(16))
+            androidx.test.espresso.Espresso.closeSoftKeyboard()
+            ui.waitUntil(5_000) {
+                androidx.core.view.ViewCompat.getRootWindowInsets(activity.window.decorView)
+                    ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == false
+            }
+            ui.onNodeWithText(context.getString(R.string.use_camera)).performScrollTo().performClick()
+        }
         val record = hasContentDescription(context.getString(R.string.start_video)) and isEnabled()
         val options = hasContentDescription(context.getString(R.string.video_options)) and isEnabled()
         ui.waitUntil(60_000) { ui.onAllNodes(options).fetchSemanticsNodes().isNotEmpty() }
@@ -60,6 +73,20 @@ class CaptureSmokeTest {
             ui.onNode(options).performScrollTo().performClick()
             ui.onAllNodes(hasText("720p", substring = true) and hasClickAction()).onLast()
                 .performScrollTo().performClick()
+            if (prompting) {
+                val prompts = activity.prompts
+                val initial = prompts.style
+                try {
+                    ui.onNodeWithContentDescription(context.getString(R.string.move_prompt))
+                        .performTouchInput { swipe(center, center.copy(y = center.y + 90f)) }
+                    ui.waitUntil(5_000) { prompts.style.overlay.y > initial.overlay.y }
+                    ui.onNodeWithContentDescription(context.getString(R.string.resize_prompt))
+                        .performTouchInput { swipe(center, center.copy(x = center.x - 90f)) }
+                    ui.waitUntil(5_000) { prompts.style.overlay.width < initial.overlay.width }
+                } finally {
+                    ui.runOnUiThread { prompts.configure(initial, true) }
+                }
+            }
             ui.runOnUiThread {
                 val overlay = View(ui.activity).apply { setBackgroundColor(Color.MAGENTA) }
                 ui.activity.addContentView(overlay, FrameLayout.LayoutParams(160, 160, Gravity.CENTER))
@@ -67,21 +94,31 @@ class CaptureSmokeTest {
         }
         ui.waitUntil(60_000) { ui.onAllNodes(record).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(context.getString(R.string.mic_on)).assertIsDisplayed()
-        ui.onNode(record).performClick()
+        val before = published()
+        val promptReader = if (prompting) activity.prompts.reader else null
+        if (prompting) {
+            val start = ui.onNode(record).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { assertTrue(start()) }
+        } else ui.onNode(record).performClick()
         ui.waitUntil(30_000) {
-            ui.onAllNodes(hasText("00:00:0", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            // A scrolling canvas has no idle frame. Avoid waiting for Espresso idle during motion.
+            if (promptReader != null) promptReader.playing && promptReader.word > 0.1
+            else ui.onAllNodes(hasText("00:00:0", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         // Real media time is independent of the virtual Compose clock.
         val rotate = args.getString("rotateDuring") == "yes"
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         try {
             android.os.SystemClock.sleep(2_000)
+            val firstWord = promptReader?.word ?: 0.0
+            if (prompting) assertTrue(firstWord > 0)
             if (rotate) {
-                val display = ui.activity.window.decorView.display
+                val display = activity.window.decorView.display
                 val initial = display.rotation
                 assertTrue(automation.setRotation((initial + 1) % 4))
                 ui.waitUntil(10_000) { display.rotation != initial }
-                if (synthetic) {
+                if (synthetic && !prompting) {
                     // The emulated phone has a portrait natural orientation.
                     ui.waitUntil(15_000) {
                         val bounds = ui.onNodeWithContentDescription(context.getString(R.string.preview))
@@ -92,7 +129,13 @@ class CaptureSmokeTest {
                 }
             }
             android.os.SystemClock.sleep(3_000)
-            ui.onNodeWithContentDescription(context.getString(R.string.stop_video)).performClick()
+            if (promptReader != null) {
+                assertTrue("Reader did not advance after rotation", promptReader.word > firstWord)
+                InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                    activity.onBackPressedDispatcher.onBackPressed()
+                }
+                ui.waitUntil(10_000) { !promptReader.playing }
+            } else ui.onNodeWithContentDescription(context.getString(R.string.stop_video)).performClick()
             ui.waitUntil(30_000) { (published() - before).isNotEmpty() }
         } finally {
             if (rotate) automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
@@ -147,6 +190,7 @@ class CaptureSmokeTest {
             ui.onAllNodesWithText(context.getString(R.string.last_movie)).fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText(context.getString(R.string.last_movie)).performClick()
+        if (prompting) ui.runOnIdle { assertFalse(ui.activity.prompts.reader.playing) }
         ui.onNodeWithText(context.getString(R.string.orientation_warning)).assertDoesNotExist()
         ui.onNodeWithText(context.getString(R.string.gallery_copy)).performScrollTo().performClick()
         ui.waitUntil(30_000) {

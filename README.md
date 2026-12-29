@@ -1,10 +1,14 @@
 # CueLens for Android
 
+Version 0.3.0 adds the [Phase 03 teleprompter](docs/PHASE_03_REPORT.md). Open **Scripts**, type or paste text and choose **Read full screen** or **Record with script**. Both studio modes reopen the selected script at its saved position. Tap the WPM button to set speed, text, guide, mirrors, brightness, countdown, volume controls and three presets. Drag the text to pause and scroll. The round arrow returns to the start.
+
+In Camera and Teleprompter, use the top-left handle to move the script close to the lens and the lower-right handle to resize it. Play rehearses. Record starts scrolling when recording starts. Pause and restart affect only the script. Stop finalizes video. See the [testing guide](docs/TESTING.md#phase-03-teleprompter) before using it for a take.
+
 Version 0.2.0 includes [Phase 02 orientation and original-quality export](docs/PHASE_02_REPORT.md). Turn the device before recording and check the displayed aspect ratio. Tap Stop once to save to the gallery. Use **Last take · Export** to inspect, play, share or save an additional byte-for-byte copy. Open Professional Camera to retry unfinished clips. If a video cannot be decoded, you can save the raw bytes locally for possible repair.
 
 Phase 01 adds offline video capture under **Professional Camera**. Allow camera access there, use the quality row to choose a checked recording mode and countdown, then choose microphone or silent video. The red button starts a take and the square stops it. Wait for the save result before leaving. Published MP4 files are in **Movies/CueLens**. Open the information icon to inspect both cameras and encoders.
 
-Settings retains appearance, local storage, script count, permission status and the optional file access check. Camera and Teleprompter, Standalone Teleprompter, Scripts, Media Library and Device Pairing are still unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.
+Settings retains appearance, local storage, script count, permission status and the optional file access check. Media Library and Device Pairing are still unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.
 
 ## Build and run on Windows
 

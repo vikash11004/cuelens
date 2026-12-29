@@ -21,6 +21,7 @@ class CueLens : Application() {
     }
 
     val modelFactory = viewModelFactory {
+        initializer { PromptModel({ database.scripts() }, app.cuelens.data.PromptStore(settingsStore)) }
         initializer {
             AppModel(
                 DevicePreferences(settingsStore),

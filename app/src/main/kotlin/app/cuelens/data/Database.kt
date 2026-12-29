@@ -37,6 +37,12 @@ abstract class ScriptDao {
     @Query("SELECT COUNT(*) FROM scripts")
     abstract fun observeCount(): Flow<Int>
 
+    @Query("SELECT id FROM scripts ORDER BY modifiedAtMillis DESC")
+    abstract suspend fun ids(): List<String>
+
+    @Query("DELETE FROM scripts WHERE id = :id")
+    abstract suspend fun delete(id: String)
+
     @Upsert
     protected abstract suspend fun store(script: StoredScript)
 

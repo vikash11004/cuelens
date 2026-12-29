@@ -1,6 +1,14 @@
-# CueLens architecture · Phase 01
+# CueLens architecture · Phase 03
 
 ## Boundaries
+
+### Phase 03 · Teleprompter
+
+The activity lazily obtains PromptModel through the existing application factory. Opening Scripts, Camera and Teleprompter or Standalone Teleprompter loads the local selection. Professional Camera and Home do not load script text. The existing Room DAO encrypts the title and body and now supports listing IDs and deleting a selected script. Script text stays out of navigation arguments, diagnostic messages, preferences and saved UI state. The editor only reads the clipboard after an explicit Paste action. Draft writes are debounced and serialized with selection changes. PromptStore uses DataStore for three style slots, the current style, selected ID and a word checkpoint bound to each script revision. A body edit restarts reading. Pause, exit and periodic checkpoints preserve progress. No Room migration is required.
+
+ScriptWords uses word boundaries and ReadingClock accumulates elapsed monotonic time in fractional words. LineMap interpolates between measured line centers and maps a manual drag back to the word timeline. Layout changes rebuild a StaticLayout on a worker dispatcher. A clipped Compose canvas draws text with a contrasting outline, a highlighted line and optional guide. Horizontal and vertical transforms apply only to this canvas. The overlay uses fractional coordinates bounded by the available pane. An Android Choreographer callback updates the drawing state while the clock is advancing. Only coarse percentage updates are observed by the controls.
+
+The combined route consumes the existing capture stage in one direction. Waiting for countdown or encoder startup pauses rehearsal. Entering Recording starts the clock, Finalizing and Idle pause it. Manual prompt pauses do not affect the recorder. The camera engine, encoder surface and MediaStore pipeline receive no script, view or prompt state. A foreground lifecycle effect owns window brightness, screen wake and keyboard controls, then restores them on pause or disposal. Standalone mode never creates the camera engine.
 
 ```text
 :app    CueLens application → MainActivity → CueApp / Navigation Compose → feature
@@ -10,7 +18,7 @@
           ├── data adapters ─────────┤
           └── engine adapters ───────┤
                                      ▼
-:domain                 preferences, local data, space and access policy
+:domain                 preferences, access, recording policy, framing and reading timeline
 ```
 
 The JVM module `:domain` has no Android or UI dependencies. It defines appearance keys, permission decisions and the ports that the state owner consumes. Only `:app` depends on `:domain`. Inside `:app`, Kotlin packages separate these responsibilities.
@@ -21,10 +29,11 @@ The JVM module `:domain` has no Android or UI dependencies. It defines appearanc
 | MainActivity | Edge-to-edge window, system icon contrast, lifecycle, permission host and WindowManager folding observations |
 | CueApp | Single navigation host, home start destination, seven named routes, standard Back and duplicate navigation guard |
 | AppModel | Read-only StateFlow, user actions, independent jobs for local sources, retry and failure state |
+| PromptModel | Script selection, edits, reader state, presets, checkpoints and persistence errors |
 | core | Theme tokens, adaptive page, Activity Result permission handling and fixed diagnostic codes |
 | data | Preferences DataStore, Room entity and DAO, database and domain adapters |
-| engine | DeviceStorage adapter, capacity, private copies, staging recovery and file access checks through DeviceFiles |
-| feature | Home groups, informational rows and settings controls with no direct SQL or file access |
+| engine | DeviceFiles, camera binding, orientation, recording, monitoring, publication and export |
+| feature | Home, camera and teleprompter UI, script editor, settings and availability explanations |
 
 The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Remote transport and speech remain outside this phase.
 

@@ -40,8 +40,8 @@ class NavigationTest {
 
     @Test fun everyFutureDestinationExplainsAvailabilityAndReturnsHome() {
         val context = ui.activity
-        ui.onAllNodesWithText(context.getString(R.string.unavailable)).assertCountEquals(5)
-        Destination.entries.filterNot { it == Destination.Settings || it == Destination.Camera }.forEachIndexed { index, item ->
+        ui.onAllNodesWithText(context.getString(R.string.unavailable)).assertCountEquals(2)
+        listOf(Destination.Library, Destination.Pairing).forEachIndexed { index, item ->
             val name = context.getString(item.title)
             ui.onNodeWithText(name).performScrollTo().performClick()
             ui.onNodeWithText(context.getString(R.string.missing, name)).performScrollTo().assertIsDisplayed()

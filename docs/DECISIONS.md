@@ -1,5 +1,14 @@
 # CueLens decisions
 
+## Phase 03
+
+| Decision | Reason and consequence |
+| --- | --- |
+| One word timeline for both readers | A window resize, font change or rotation rewraps the current script while preserving the position. Frame timestamps keep time independent of display refresh and animation scale. |
+| Separate reader and recorder lifetimes | The reader observes capture stage transitions. Pausing, restarting or reaching the end of the script leaves recording under the operator’s control. |
+| Local scripts and settings | Reuse encrypted Room fields. Keep styling and revision-specific positions in DataStore. The clipboard is read only on explicit paste. |
+| Foreground window and input controls | Change brightness on this window and accept Android key events from paired devices. No new permissions or pairing service are needed. |
+
 ## Phase 02
 
 | Decision | Reason and consequence |

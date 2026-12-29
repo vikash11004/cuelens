@@ -23,6 +23,15 @@ import kotlinx.coroutines.flow.map
 data class Posture(val hinges: List<Rect> = emptyList(), val failed: Boolean = false)
 
 class MainActivity : ComponentActivity() {
+    internal var readerKey: ((android.view.KeyEvent) -> Boolean)? = null
+    internal var readerLight: (() -> Unit)? = null
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        readerKey?.invoke(event) == true || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        readerKey?.invoke(event) == true || super.onKeyUp(keyCode, event)
+
+    internal val prompts by viewModels<PromptModel> { (application as CueLens).modelFactory }
     private val model by viewModels<AppModel> { (application as CueLens).modelFactory }
 
     override fun onCreate(savedInstanceState: Bundle?) {

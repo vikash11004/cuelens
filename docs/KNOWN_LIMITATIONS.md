@@ -1,4 +1,12 @@
-# Known limitations · Phase 02
+# Known limitations · Phase 03
+
+## Teleprompter · 0.3.0
+
+- The editor accepts up to 100,000 UTF-16 units per script body and 160 per title. Word counts use local language boundaries. Punctuation, long unbroken text and scripts without word spaces can affect timing. The guide follows measured lines. The last line stays in place until its speaking time expires.
+- The app stores three numbered presets shared across both reading modes. Position follows the saved script revision. Changing the body resets it. Sudden process loss can lose an edit still awaiting autosave or progress since the last checkpoint (normally five seconds while reading). The clipboard and keyboard are controlled by Android and the selected keyboard provider.
+- Volume controls require opt-in. A Bluetooth remote must be paired in Android and deliver a recognized key to the foreground reader. Android or another media app may intercept media keys. No proprietary remote protocols, background controls or speech following are included.
+- The overlay stays inside the available viewfinder pane. Extreme type sizes and small windows can clip lines. Adjust type, margins, guide and overlay size to suit the device. Swipe the control row horizontally when space is tight.
+- Physical camera throughput with the overlay, thermal behavior, bright sunlight readability, hardware brightness limits, Bluetooth key routing and actual tablet or folding displays still need the [device checks](DEVICE_TEST_MATRIX.md). Synthetic video cannot qualify these conditions.
 
 ## Orientation and export · 0.2.0
 
@@ -17,7 +25,7 @@ See [Phase 01 follow-up](PHASE_01_HARDENING.md) and [physical testing](TESTING.m
 - **Audio.** The app checks Android mute, CameraX audio state, sustained zero amplitude and track boundaries. Quiet surroundings can also trigger a warning. Playback and a physical clap test remain necessary to verify lip sync and drift.
 - **Interruption.** Recording is foreground only. Opening Professional Camera retries eligible pending rows, including after process loss. Android can expire pending files before recovery runs. An MP4 missing its index may be impossible to decode. Saving a raw copy in Downloads preserves bytes for possible repair and requires extra space. The original stays pending and may be offered again. Published movies and chosen raw copies are shared local media outside the encrypted script database.
 - **Orientation and framing.** Sensor orientation at the start of a take overrides a locked display when available. The display is the fallback. Vendor crop differences, natural tablet orientation, separating folds and physical rotation still require checks. Preview aspect mismatches produce a warning.
-- Teleprompting, script editing, in-app media browsing, pairing and transfers belong to later phases.
+- In-app media browsing, device pairing and transfers remain future work.
 
 ## Foundation history
 

@@ -75,6 +75,9 @@ fun CueApp(
                 composable(target.name) {
                     if (target == Destination.Camera) {
                         CameraScreen(permissions, posture, back)
+                    } else if (target == Destination.Prompter || target == Destination.Combined || target == Destination.Scripts) {
+                        val host = androidx.activity.compose.LocalActivity.current as MainActivity
+                        PromptScreen(target, host.prompts, permissions, posture, back)
                     } else if (target == Destination.Settings) {
                         LifecycleResumeEffect(model) {
                             model.startDetails()
