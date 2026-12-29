@@ -124,6 +124,11 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
     }
     val ui by engine.state.collectAsStateWithLifecycle()
     val take by engine.writer.state.collectAsStateWithLifecycle()
+    val studio = (LocalActivity.current as app.cuelens.MainActivity).studio
+    DisposableEffect(studio, take.stage) {
+        studio.localRecording = take.stage == Stage.Recording
+        onDispose { studio.localRecording = false }
+    }
     val idle = take.stage == Stage.Idle
     var mirror by rememberSaveable { mutableStateOf(true) }
     var cameraSeconds by rememberSaveable { mutableIntStateOf(0) }

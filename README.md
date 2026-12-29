@@ -1,5 +1,7 @@
 # CueLens for Android
 
+Version 0.5.0 adds [offline dual-device pairing](docs/PHASE_05_REPORT.md). Install the same APK on both devices. Join one private Wi-Fi network or hotspot, open **Device Pairing** on both and choose complementary roles. Scan the camera QR from the reader or enter the details manually. Compare the identities and approve on the camera. Send the selected script and settings, then choose **Save copy and apply settings** on the other device. See [two-device testing](docs/TESTING.md#phase-05-two-device-pairing) and the [versioned protocol](docs/STUDIO_PROTOCOL.md). Recording remains local. No internet service or account is needed.
+
 Version 0.4.0 adds the [local script library](docs/PHASE_04_REPORT.md). Open **Scripts** to edit the last selection. Use **Script library** to search, filter, restore or launch a script directly. **Tools** contains organization, chapter, duplication, import and TXT export actions. The editor saves automatically. See the [manual checks](docs/TESTING.md#phase-04-local-scripts) for supported formats and the [limitations](docs/KNOWN_LIMITATIONS.md) before importing documents.
 
 Version 0.3.0 adds the [Phase 03 teleprompter](docs/PHASE_03_REPORT.md). Open **Scripts**, type or paste text and choose **Read full screen** or **Record with script**. Both studio modes reopen the selected script at its saved position. Tap the WPM button to set speed, text, guide, mirrors, brightness, countdown, volume controls and three presets. Drag the text to pause and scroll. The round arrow returns to the start.
@@ -10,7 +12,7 @@ Version 0.2.0 includes [Phase 02 orientation and original-quality export](docs/P
 
 Phase 01 adds offline video capture under **Professional Camera**. Allow camera access there, use the quality row to choose a checked recording mode and countdown, then choose microphone or silent video. The red button starts a take and the square stops it. Wait for the save result before leaving. Published MP4 files are in **Movies/CueLens**. Open the information icon to inspect both cameras and encoders.
 
-Settings retains appearance, local storage, script count, permission status and the optional file access check. Media Library and Device Pairing are still unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.
+Settings retains appearance, local storage, script count, permission status and the optional file access check. Media Library remains unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.
 
 ## Build and run on Windows
 

@@ -1,4 +1,12 @@
-# Known limitations · Phase 04
+# Known limitations · Phase 05
+
+## Local pairing · 0.5.0
+
+- One camera and one reader per session, with one saved peer per role. Replacing a trusted peer requires new approval. Forget removes the local trust entries. Disconnect both devices and forget on each to remove trust in both directions. Clearing app data or reinstalling can change the identity.
+- Both devices need an attached private IPv4 LAN. Enable or join the hotspot in Android settings. IPv6-only networks, isolated clients, restricted work profiles and vendor hotspot firewalls can block discovery or transport. Manual entry helps when multicast is blocked. It cannot override network isolation. Wi-Fi Direct is an optional design extension only.
+- Keep both apps foregrounded. Backgrounding closes the sockets and cancels unapproved invitations. Temporary loss prompts automatic redial within the active session. A new address or port can require a fresh scan when mDNS is unavailable. The quality indicator measures heartbeat round-trip time, independent of Wi-Fi signal bars.
+- Script synchronization is an explicit exchange of the selected text, chapters and reader style. Only the latest incoming offer is held in memory. Delivery means receipt by the peer app. Saving creates a new local copy. There is no continuous collaborative editing, automatic overwrite, progress mirroring, remote shutter, preview streaming or movie transfer.
+- Phone hardware, live QR optics, OEM hotspot behavior, sustained recording during radio loss and interoperability with an independent iOS implementation have no physical sign-off. Security tests cover specific cases. Independent protocol and release security reviews remain open.
 
 ## Local scripts · 0.4.0
 

@@ -56,64 +56,71 @@ fun CueApp(
         }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        NavHost(
-            nav, startDestination = "home",
-            enterTransition = { fadeIn(tween(Motion.STANDARD)) },
-            exitTransition = { fadeOut(tween(Motion.QUICK)) },
-        ) {
-            composable("home") {
-                AdaptivePage(posture.hinges, header = {
-                    Brand { navigate(Destination.Settings) }
-                    if (posture.failed) Text(stringResource(R.string.posture))
-                    Errors(state.failures, model::retry)
-                    if (state.recovered) Text(stringResource(R.string.recovered))
-                }, first = {
-                    Group(R.string.modes) {
-                        HomeRows(listOf(Destination.Combined, Destination.Camera, Destination.Prompter), navigate)
-                    }
-                }, second = {
-                    Group(R.string.workspace) {
-                        HomeRows(listOf(Destination.Scripts, Destination.Library, Destination.Pairing), navigate)
-                    }
-                })
-            }
-            Destination.entries.forEach { target ->
-                composable(target.name) {
-                    if (target == Destination.Camera) {
-                        CameraScreen(permissions, posture, back)
-                    } else if (target == Destination.Prompter || target == Destination.Combined || target == Destination.Scripts) {
-                        PromptScreen(target, host.prompts, permissions, posture, back)
-                    } else if (target == Destination.Settings) {
-                        LifecycleResumeEffect(model) {
-                            model.startDetails()
-                            onPauseOrDispose { model.stopDetails() }
+        Column {
+            if (route != Destination.Pairing.name) StudioStrip(host.studio)
+            NavHost(
+                nav, startDestination = "home", modifier = Modifier.weight(1f),
+                enterTransition = { fadeIn(tween(Motion.STANDARD)) },
+                exitTransition = { fadeOut(tween(Motion.QUICK)) },
+            ) {
+                composable("home") {
+                    AdaptivePage(posture.hinges, header = {
+                        Brand { navigate(Destination.Settings) }
+                        if (posture.failed) Text(stringResource(R.string.posture))
+                        Errors(state.failures, model::retry)
+                        if (state.recovered) Text(stringResource(R.string.recovered))
+                    }, first = {
+                        Group(R.string.modes) {
+                            HomeRows(listOf(Destination.Combined, Destination.Camera, Destination.Prompter), navigate)
                         }
-                        val owner = LocalLifecycleOwner.current
-                        LaunchedEffect(owner) {
-                            owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                while (true) {
-                                    delay(15_000)
-                                    model.refreshSpace()
+                    }, second = {
+                        Group(R.string.workspace) {
+                            HomeRows(listOf(Destination.Scripts, Destination.Library, Destination.Pairing), navigate)
+                        }
+                    })
+                }
+                Destination.entries.forEach { target ->
+                    composable(target.name) {
+                        if (target == Destination.Pairing) {
+                            PairingScreen(host, permissions, posture, back) { next ->
+                                nav.navigate(next.name) { launchSingleTop = true }
+                            }
+                        } else if (target == Destination.Camera) {
+                            CameraScreen(permissions, posture, back)
+                        } else if (target == Destination.Prompter || target == Destination.Combined || target == Destination.Scripts) {
+                            PromptScreen(target, host.prompts, permissions, posture, back)
+                        } else if (target == Destination.Settings) {
+                            LifecycleResumeEffect(model) {
+                                model.startDetails()
+                                onPauseOrDispose { model.stopDetails() }
+                            }
+                            val owner = LocalLifecycleOwner.current
+                            LaunchedEffect(owner) {
+                                owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                                    while (true) {
+                                        delay(15_000)
+                                        model.refreshSpace()
+                                    }
                                 }
                             }
+                            AdaptivePage(posture.hinges, header = {
+                                Header(target, back)
+                                Errors(state.failures, model::retry)
+                                if (state.recovered) Text(stringResource(R.string.recovered))
+                            }, first = {
+                                AppearancePicker(state, model::select)
+                            }, second = {
+                                LocalDetails(state, permissions)
+                                StorageCheck(state.check, model::checkDocument)
+                            })
+                        } else {
+                            AdaptivePage(posture.hinges, header = { Header(target, back) }, first = {
+                                Column {
+                                    Text(stringResource(R.string.unavailable), style = MaterialTheme.typography.titleLarge)
+                                    Text(stringResource(R.string.missing, stringResource(target.title)))
+                                }
+                            })
                         }
-                        AdaptivePage(posture.hinges, header = {
-                            Header(target, back)
-                            Errors(state.failures, model::retry)
-                            if (state.recovered) Text(stringResource(R.string.recovered))
-                        }, first = {
-                            AppearancePicker(state, model::select)
-                        }, second = {
-                            LocalDetails(state, permissions)
-                            StorageCheck(state.check, model::checkDocument)
-                        })
-                    } else {
-                        AdaptivePage(posture.hinges, header = { Header(target, back) }, first = {
-                            Column {
-                                Text(stringResource(R.string.unavailable), style = MaterialTheme.typography.titleLarge)
-                                Text(stringResource(R.string.missing, stringResource(target.title)))
-                            }
-                        })
                     }
                 }
             }

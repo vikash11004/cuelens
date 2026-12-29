@@ -32,12 +32,12 @@ $apk = ".\app\build\outputs\apk\debug\app-debug.apk"
 Get-FileHash $apk -Algorithm SHA256
 ```
 
-Expect package `app.cuelens`, launcher `app.cuelens.MainActivity`, minimum 29 and target 37. An app-specific AndroidX receiver permission may appear. Expect CAMERA and RECORD_AUDIO declarations, optional camera and microphone hardware, and no internet or broad storage grant.
+Expect package `app.cuelens`, launcher `app.cuelens.MainActivity`, minimum 29 and target 37. An app-specific AndroidX receiver permission may appear. Expect CAMERA, RECORD_AUDIO, INTERNET for sockets, ACCESS_NETWORK_STATE, CHANGE_WIFI_MULTICAST_STATE and ACCESS_LOCAL_NETWORK. Camera and microphone hardware remain optional. No broad storage grant is needed.
 
 ## Manual checklist
 
 1. Install the APK with the README commands. Launch offline. Confirm the app opens to Home without a sign-in, permission prompt or camera indicator.
-2. Inspect Media Library and Device Pairing. Each row must say **Unavailable**. Open each, verify its name and explanation, then use both the top Back button and Android Back. The three reader routes should open the editor when there is no script.
+2. Media Library should say **Unavailable**. Open it, verify the explanation and test both Back controls. Device Pairing should offer two roles. The three reader routes should open the editor when there is no script.
 3. Open the sliders icon labeled **Settings**. Check for the script count, available storage and **Not allowed** beside Camera and Microphone on a fresh install. A fresh database has zero scripts. Free space depends on the device.
 4. Select Dark, leave the screen and relaunch using the commands below. Confirm Dark remains selected. Repeat with Light. Choose Use device theme and change Android’s theme.
 5. Rotate on Home and Settings. Verify all controls remain reachable by scrolling, with no cutout overlap. Resize in split-screen. On a foldable, exercise book and tabletop postures, then unfold. Check hinge clearance and preservation of the current destination.
@@ -160,6 +160,40 @@ For landscape, change the emulator acceleration to landscape before starting and
 5. Use Tools → Import with a UTF-8 TXT, DOCX with multiple paragraphs, selectable PDF and scanned PDF. Verify the API-specific PDF guidance. Try cancel, invalid UTF-8, wrong extension, oversized content, truncated archives, malformed XML and password protection. Failed imports should leave the draft intact.
 6. In another app share text or a supported document to CueLens. Cancel once, then confirm. Verify a new local script. Use Tools → Export TXT with device storage, inspect the UTF-8 file and import it into a new script. Check permission denial and storage failure. Never use real private scripts for diagnostics.
 7. Run the Phase 03 synthetic recording command. The combined test now checks that the recorded URI resolves to the selected script and revision. Repeat the physical camera checks with an imported script in both orientations.
+
+## Phase 05 two-device pairing
+
+Use two disposable devices running Android 10 or newer. Record each model, OS, app version and network type. Use synthetic scripts. Do not include pairing codes, full identifiers, QR images or private text in logs or screenshots.
+
+1. Build once with the README setup. Use the same APK and signing key on both. Replace CAMERA_SERIAL and READER_SERIAL below with the serials shown by ADB.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+adb devices -l
+adb -s CAMERA_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+adb -s READER_SERIAL install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+2. Disable cellular data on both. Connect to the same private Wi-Fi network with WAN disconnected. If Android warns that internet is unavailable, choose to stay connected. Launch once offline, create a distinctive test script with a chapter on A and set a different font and WPM. Confirm each device can read locally before pairing.
+3. Open Device Pairing on each. On Android 17 and above deny local network permission first. Verify a clear explanation, working Settings path and unaffected standalone reading. Grant access. Choose **This is the camera** on A and **This is the teleprompter** on B. Check that discovery lists A with the correct local address and port. Allow a few seconds for multicast. With multiple interfaces choose A’s address on the shared network.
+4. On B use **Scan camera QR**. Deny camera access once and test manual entry. Then grant it and scan A’s code under different lighting and rotations. Check the populated address, port and fingerprint against A. Choose **Connect and trust**. On A compare the full reader identity with B. Decline the first attempt. Verify neither side has exchanged any script or started capture. Disconnect B, generate a new code on A and repeat. Approve only after the two reader identities match.
+5. Verify Connected, peer identity and round-trip time on both. On A choose **Send selected script and settings**. Check delivery and local approval on B. Discard once and resend. Save and verify body, chapter positions, WPM, font, colors, mirrors and guide. Check B’s original script, brightness, volume key choice and presets remain available. Send a changed copy from B to A. Confirm a saved copy remains readable after disconnect and relaunch.
+6. Open the local camera on A and the teleprompter on B. Start recording locally with a supported profile. Verify the recording indicator on B. Disconnect B’s Wi-Fi during a take for at least 15 seconds. A must keep recording and B must retain its script and show loss. Restore Wi-Fi. Wait for automatic reconnection and current recording status. Check that only one take exists, inspect frame timestamps, play audio and verify clean video. Repeat after changing the camera IP. If multicast is blocked, disconnect, select roles again and reconnect with the updated address.
+7. Background B, wait and return. Expect the sockets to close and an approved pair to reconnect. Do not background A during a take unless testing normal foreground recording safeguards. Rotate both, lock and unlock, exit the app and relaunch. Process restart should require role selection. After two hours an active session should expire. Saved trust alone must never start recording.
+8. Test **Disconnect** and **Forget trusted devices** on both. After revocation, a previously saved pin alone must not permit access. Try a wrong fingerprint, wrong code, five incorrect attempts, a code older than 120 seconds, a used code with a new reader identity and an unrelated QR. Verify a new identity needs a new invitation and explicit approval. Only perform these tests with test-owned installations.
+9. Repeat using **Connect manually** with A’s private IPv4 address, port, complete fingerprint and ten-digit code. A known camera may omit the code when both sides retain trust. Repeat after swapping the roles. Test with multicast blocked and with client isolation enabled. Expect manual connection to work with blocked multicast when unicast routing is available. Client isolation can prevent both.
+10. Turn off external Wi-Fi and use Android Settings to start a mobile hotspot on A with cellular data disabled. Join B and repeat steps 3–6. Reverse hotspot owner, then swap camera and reader roles. Include one network without a default internet route. Record unsupported hotspot policies separately from application failures.
+
+### Automated studio checks
+
+The normal JVM suite tests framing, proofs and policy. Android instrumentation runs the Keystore TLS, QR and snapshot checks. Tests that advertise a listener have explicit arguments. On an isolated API 37 emulator with the debug and test APKs installed, run the following.
+
+```powershell
+adb shell pm grant app.cuelens android.permission.ACCESS_LOCAL_NETWORK
+adb shell am instrument -w -e class app.cuelens.StudioDeviceTest -e studio yes app.cuelens.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The isolated capture regression uses the Phase 03 synthetic command with `-e studioLoss yes` on an installation without trusted peers. This test temporarily approves a local test identity and removes it afterward. For the two-installation exercise use the procedure in the [phase report](PHASE_05_REPORT.md).
 
 ## Dependency changes
 

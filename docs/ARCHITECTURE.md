@@ -1,4 +1,12 @@
-# CueLens architecture · Phase 04
+# CueLens architecture · Phase 05
+
+## Phase 05 · Local connectivity
+
+The activity owns a StudioModel through the existing ViewModel factory. Home observes status. Identity access starts in Device Pairing. Network activity starts only after role selection. Each foreground run owns a local network adapter, sockets and a heartbeat watchdog. Leaving the foreground tears them down. A trusted session can resume within the two-hour deadline. Disconnect and revocation clear the active run. A restarted process requires role selection again.
+
+The [wire specification](STUDIO_PROTOCOL.md) describes the binary framing, signed challenges and JSON snapshot. Domain code validates private IPv4 endpoints, QR invitations, message sizes, sequence numbers, proof transcripts, deadlines and duplicate handling. Android adapters own NSD, route selection, TLS, Android Keystore keys and app-private trust records. LocalLan prefers a matching Wi-Fi Network for outbound sockets and supports a directly attached hotspot interface without rebinding the process. Discovery never establishes identity.
+
+PairQr uses CameraX image analysis and local ZXing decoding while the scanner is open. It releases its camera on disposal. No camera or microphone permission is needed to enter the details manually. The camera UI publishes its local recording flag to the link. No network handler has access to the recording engine or encoder. An incoming snapshot stays in memory until the user accepts it on the pairing screen. PromptModel then saves a local copy through the Phase 04 repository. The connection strip is outside the video surface.
 
 ## Phase 04 · Local script library
 
@@ -45,7 +53,7 @@ The JVM module `:domain` has no Android or UI dependencies. It defines appearanc
 | engine | DeviceFiles, camera binding, orientation, recording, monitoring, publication and export |
 | feature | Home, camera and teleprompter UI, script editor, settings and availability explanations |
 
-The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Remote transport and speech remain outside this phase.
+The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Speech and remote camera controls remain outside this phase.
 
 ## State and recovery
 
@@ -55,10 +63,10 @@ DataStore publishes theme changes. Room construction and collection are deferred
 
 ## Local data and permissions
 
-- Room v2 keeps IDs and timestamps queryable. Android Keystore provides the AES-GCM key for title and text, with independent platform-generated IVs and field/row binding. The public DAO encrypts on write and authenticates on read off the main thread. A transactional migration seals v1 text before swapping tables. Keep both exported schemas in `app/schemas`. No destructive migration fallback is configured.
+- Room v3 keeps IDs and timestamps queryable. Android Keystore provides the AES-GCM key for title, text and metadata, with independent platform-generated IVs and field/row binding. The public DAO encrypts on write and authenticates on read off the main thread. A transactional migration seals v1 text before swapping tables. Keep all exported schemas in `app/schemas`. No destructive migration fallback is configured.
 - A single preferences DataStore named `settings` stores the stable appearance key. Missing values follow the system. An invalid key or DataStore corruption restores the device default with a visible notice until a new selection is persisted. Other IO errors remain retryable.
 - DeviceFiles accepts document-provider content URIs and a caller-specified byte ceiling. It streams a bounded private copy through a temporary file, syncs and renames on success, and deletes copies by generated UUID. Providers enforce URI access. A future importer must validate MIME type and contents before parsing. Settings uses ACTION_OPEN_DOCUMENT with a local-only preference for a disposable text-file check, capped at 1 MiB. A mutex serializes staging and startup cleanup, which only targets temporary parts. A failed copy never publishes an incomplete destination. This does not parse or save scripts.
-- The permission layer checks the merged manifest, platform grant, rationale and denial state. A feature must explain the need and receive confirmation before calling the launcher. Camera and microphone are optional permissions. Professional Camera requests the camera for preview and offers the microphone independently. Declining sound still permits an explicit silent take. Settings only observes status. No background service, network permission or broad storage access is present.
+- Camera and microphone access remain optional. Declining sound still permits an explicit silent take. Local sockets require INTERNET. Network state supports interface selection and multicast supports NSD. Device Pairing explains and requests ACCESS_LOCAL_NETWORK on API 37+. There is no background service or broad storage grant.
 - Backup is disabled and app files, preferences and databases are excluded from cloud backup and device transfer rules.
 
 ## Adaptive layout and future boundaries

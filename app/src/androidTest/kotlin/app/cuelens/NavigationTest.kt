@@ -16,6 +16,17 @@ import org.junit.Test
 class NavigationTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun pairingExplainsBothRolesWithoutStartingNetworkActivity() {
+        val activity = ui.activity
+        ui.onNodeWithText(activity.getString(R.string.pairing)).performScrollTo().performClick()
+        ui.onNodeWithText(activity.getString(R.string.camera_role)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(activity.getString(R.string.reader_role)).performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText(activity.getString(R.string.help_title)).performScrollTo().performClick()
+        ui.onNodeWithText(activity.getString(R.string.help_text)).assertExists()
+        assertEquals(null, activity.studio.state.value.role)
+        assertEquals(0, activity.studio.state.value.port)
+    }
+
     @Test fun cameraExplainsAccessBeforeAnySystemPrompt() {
         val context = ui.activity
         org.junit.Assume.assumeTrue(context.checkSelfPermission(android.Manifest.permission.CAMERA) !=
@@ -40,8 +51,8 @@ class NavigationTest {
 
     @Test fun everyFutureDestinationExplainsAvailabilityAndReturnsHome() {
         val context = ui.activity
-        ui.onAllNodesWithText(context.getString(R.string.unavailable)).assertCountEquals(2)
-        listOf(Destination.Library, Destination.Pairing).forEachIndexed { index, item ->
+        ui.onAllNodesWithText(context.getString(R.string.unavailable)).assertCountEquals(1)
+        listOf(Destination.Library).forEachIndexed { index, item ->
             val name = context.getString(item.title)
             ui.onNodeWithText(name).performScrollTo().performClick()
             ui.onNodeWithText(context.getString(R.string.missing, name)).performScrollTo().assertIsDisplayed()

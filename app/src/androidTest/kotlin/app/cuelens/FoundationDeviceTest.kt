@@ -38,11 +38,13 @@ class FoundationDeviceTest {
     }
 
     @Suppress("DEPRECATION")
-    @Test fun capturePermissionsButNoNetworkOrStorage() {
+    @Test fun captureAndLocalNetworkWithoutBroadStorage() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         assertTrue("android.permission.CAMERA" in info.requestedPermissions.orEmpty())
         assertTrue("android.permission.RECORD_AUDIO" in info.requestedPermissions.orEmpty())
-        val forbidden = setOf("INTERNET", "ACCESS_NETWORK_STATE", "READ_EXTERNAL_STORAGE",
+        assertTrue("android.permission.INTERNET" in info.requestedPermissions.orEmpty())
+        assertTrue("android.permission.ACCESS_LOCAL_NETWORK" in info.requestedPermissions.orEmpty())
+        val forbidden = setOf("READ_EXTERNAL_STORAGE",
             "WRITE_EXTERNAL_STORAGE", "READ_MEDIA_VIDEO", "MANAGE_EXTERNAL_STORAGE")
         assertTrue(info.requestedPermissions.orEmpty().none { it.substringAfterLast('.') in forbidden })
     }

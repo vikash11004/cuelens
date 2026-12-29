@@ -1,6 +1,8 @@
 # Implementation status
 
-**Phase 04 · Local scripts** ships in 0.4.0. [Phase report](PHASE_04_REPORT.md) and [testing](TESTING.md#phase-04-local-scripts) cover Room upgrades, library organization, search, recent and favorite filters, chapter navigation, trash, local document exchange and recording links. Physical device testing remains open. Work stops at Phase 04.
+**Phase 05 · Offline dual-device connectivity** is implemented in 0.5.0. See the [verification report](PHASE_05_REPORT.md), [two-device instructions](TESTING.md#phase-05-two-device-pairing) and [protocol](STUDIO_PROTOCOL.md). Physical Wi-Fi and hotspot acceptance remain open. No streaming or remote recording commands are included.
+
+**Phase 04 · Local scripts** shipped in 0.4.0. [Phase report](PHASE_04_REPORT.md) and [testing](TESTING.md#phase-04-local-scripts) cover Room upgrades, library organization, search, recent and favorite filters, chapter navigation, trash, local document exchange and recording links. Physical device testing remains open.
 
 **Phase 03 · Basic teleprompter** is implemented in version 0.3.0. See the [phase report](PHASE_03_REPORT.md), [orientation and export](PHASE_02_REPORT.md), [camera hardening](PHASE_01_HARDENING.md) and [device matrix](DEVICE_TEST_MATRIX.md). Physical validation remains open.
 
@@ -22,7 +24,7 @@
 | Standalone Teleprompter | Full-screen reader, manual and timed scrolling, mirrors, guide, custom typography and colors, presets, countdown, brightness and foreground key controls |
 | Scripts | Protected editor, autosave, duplication, organization, search and sorting, recoverable deletion, progress, chapters, imports, Android shares, TXT export and direct reader launch |
 | Media Library | Unavailable, information only |
-| Device Pairing | Unavailable, information only |
+| Device Pairing | Camera or reader role, NSD, QR and manual pairing, pinned TLS, signed challenge, local approval and trust, heartbeat, reconnection, recording status, script and configuration exchange |
 | Settings | Change appearance, review local data and permission status, test file access |
 
-The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. Opening Professional Camera also retries pending publication, protects active rows, offers a raw copy for damaged files and loads 24-hour rate history. Capture now monitors silence, track timing, battery, storage throughput and framing. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off. Future pairing and media library work remains outside Phase 04.
+The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. Opening Professional Camera also retries pending publication, protects active rows, offers a raw copy for damaged files and loads 24-hour rate history. Capture monitors silence, track timing, battery, storage throughput and framing. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off.

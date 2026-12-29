@@ -1,5 +1,21 @@
 # Device test matrix
 
+## Phase 05 · 0.5.0
+
+Follow [two-device testing](TESTING.md#phase-05-two-device-pairing). Repeat each case in both role directions. Physical validation is pending.
+
+| Case | Two API 37 emulators | Physical API 29–36 + API 37 | Physical phones or tablets from different vendors |
+| --- | --- | --- | --- |
+| Private Wi-Fi, discovery, approval, send both ways, reconnect | Passed both role directions on virtual Wi-Fi | Pending | Pending |
+| Camera hosts hotspot without WAN | Unverified | Pending | Pending |
+| Reader hosts hotspot without WAN | Unverified | Pending | Pending |
+| QR optics, manual entry and wrong identity | Matrix round trip and scanner acquisition tested separately | Pending | Pending |
+| Interrupted take, rotation and clean video | Single emulator capture with separate reader identity passed | Pending | Pending |
+| Multicast blocked, DHCP change, roaming, client isolation | Unverified | Pending | Pending |
+| Expiry, replay, denial and revocation | Policy, TLS and local trust tests passed | Pending | Pending |
+
+Record OS versions, hotspot owner, network policy, whether WAN was disconnected, discovery time, round-trip latency, time to reconnect, local recording continuity and any duplicate scripts or takes. Exclude credentials and identifying content from the report.
+
 ## Phase 04 · 0.4.0
 
 Use the [script checklist](TESTING.md#phase-04-local-scripts). Record the OS, device, document provider, actual file type and outcome. Each physical cell is pending.

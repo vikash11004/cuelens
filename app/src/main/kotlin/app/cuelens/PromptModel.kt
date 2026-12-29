@@ -122,6 +122,24 @@ internal class PromptModel(
         guarded { flush() }
     }
 
+    fun receive(snapshot: app.cuelens.connectivity.Snapshot, saved: () -> Unit) {
+        if (!loaded || loading) return
+        loading = true
+        guarded {
+            try {
+                draftJob?.cancel()
+                flush()
+                val copy = library.create(snapshot.title, snapshot.body, Organization(chapters = snapshot.chapters))
+                attach(copy)
+                flush()
+                configure(snapshot.style.copy(volume = style.volume, brightness = style.brightness), true)
+                saved()
+            } finally {
+                loading = false
+            }
+        }
+    }
+
     fun select(id: String?, remove: Boolean = false, duplicate: Boolean = false,
         imported: Pair<String, String>? = null, after: () -> Unit = {}) {
         if (loading) return

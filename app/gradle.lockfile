@@ -157,6 +157,7 @@ com.google.guava:failureaccess:1.0.2=debugRuntimeClasspath,releaseRuntimeClasspa
 com.google.guava:guava:33.3.1-android=debugRuntimeClasspath,releaseRuntimeClasspath
 com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=debugRuntimeClasspath,releaseRuntimeClasspath
 com.google.j2objc:j2objc-annotations:3.0.0=debugRuntimeClasspath,releaseRuntimeClasspath
+com.google.zxing:core:3.6.0=debugRuntimeClasspath,releaseRuntimeClasspath
 com.squareup.okio:okio-jvm:3.17.0=debugRuntimeClasspath,releaseRuntimeClasspath
 com.squareup.okio:okio:3.17.0=debugRuntimeClasspath,releaseRuntimeClasspath
 jakarta.inject:jakarta.inject-api:2.0.1=debugRuntimeClasspath,releaseRuntimeClasspath

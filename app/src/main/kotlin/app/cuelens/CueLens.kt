@@ -21,6 +21,7 @@ class CueLens : Application() {
     }
 
     val modelFactory = viewModelFactory {
+        initializer { app.cuelens.connectivity.StudioModel(this@CueLens, app.cuelens.connectivity.Trust(this@CueLens)) }
         initializer { PromptModel({ database.scripts() }, app.cuelens.data.PromptStore(settingsStore)) }
         initializer {
             AppModel(

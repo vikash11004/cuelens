@@ -1,5 +1,16 @@
 # CueLens decisions
 
+## Phase 05
+
+| Decision | Rationale |
+| --- | --- |
+| TLS 1.3 over TCP with length-prefixed v1 frames | Native Android and future iOS clients need one ordered, reliable channel for status and small snapshots. There is no browser or HTTP endpoint. Frame lengths and role-specific operations are bounded. |
+| QR-pinned camera and signed reader challenge | Verify the camera before sending the pairing code. Bind the reader proof to a unique challenge, both public identities and the code. Require approval on the camera before exchanging data with a new reader. |
+| Camera advertises via Android NSD | Service records contain a routing hint. A scan or manual entry supplies the trusted camera fingerprint. Wi-Fi Direct group formation can be added independently later. |
+| Foreground sessions only | No background listener, remote recording commands or streaming. Camera recording does not depend on session state. |
+| Explicit script synchronization | Either user can send a snapshot. The other chooses whether to save the copy locally and apply the style. Brightness and volume shortcuts remain device preferences. |
+| ZXing Core 3.6.0 | Pinned Apache-2.0 QR encoder and decoder with no network service or downloaded model. The app uses CameraX for the scanner. |
+
 ## Phase 04
 
 | Decision | Reason and consequence |

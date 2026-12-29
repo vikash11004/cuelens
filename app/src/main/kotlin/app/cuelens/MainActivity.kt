@@ -32,6 +32,18 @@ class MainActivity : ComponentActivity() {
         readerKey?.invoke(event) == true || super.onKeyUp(keyCode, event)
 
     internal val prompts by viewModels<PromptModel> { (application as CueLens).modelFactory }
+    private val studioDelegate = viewModels<app.cuelens.connectivity.StudioModel> { (application as CueLens).modelFactory }
+    internal val studio by studioDelegate
+
+    override fun onStart() {
+        super.onStart()
+        if (studioDelegate.isInitialized()) studio.foreground()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations && studioDelegate.isInitialized()) studio.background()
+        super.onStop()
+    }
     private val model by viewModels<AppModel> { (application as CueLens).modelFactory }
 
     internal val incoming = androidx.compose.runtime.mutableStateOf<android.content.Intent?>(null)

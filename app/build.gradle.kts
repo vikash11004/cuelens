@@ -15,8 +15,8 @@ android {
         applicationId = "app.cuelens"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.4.0"
+        versionCode = 8
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -54,6 +54,7 @@ configurations.matching { it.name in setOf("debugRuntimeClasspath", "releaseRunt
 
 dependencies {
     implementation(project(":domain"))
+    implementation(libs.zxing.core)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

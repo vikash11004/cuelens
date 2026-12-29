@@ -14,6 +14,10 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import app.cuelens.engine.camera.MovieStore
+import app.cuelens.connectivity.*
+import app.cuelens.domain.Invitation
+import app.cuelens.domain.LocalEndpoint
+import app.cuelens.domain.StudioRole
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import androidx.compose.ui.test.*
@@ -27,6 +31,44 @@ import org.junit.Test
 // Separate opt-in run on a dedicated device. Never request permissions or start capture by default.
 class CaptureSmokeTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+    private val testId = "capture-peer-" + java.util.UUID.randomUUID()
+    private var remote: StudioModel? = null
+    private var host: StudioModel? = null
+
+    // Dedicated test installations only. Never replace an existing trust record.
+    private fun pair(activity: MainActivity) {
+        val context = activity.applicationContext
+        val camera = activity.studio
+        ui.runOnUiThread { camera.prepare() }
+        ui.waitUntil(10_000) { camera.state.value.pin.isNotBlank() }
+        assumeTrue(camera.state.value.knownReader == null && camera.state.value.knownCamera == null)
+        val reader = StudioModel(context, Trust(context, testId)) { Identity.load(testId) }
+        remote = reader
+        host = camera
+        ui.runOnUiThread { reader.prepare(); camera.choose(StudioRole.Camera) }
+        ui.waitUntil(15_000) {
+            reader.state.value.pin.isNotEmpty() && camera.state.value.run { code != null && addresses.isNotEmpty() }
+        }
+        val offer = camera.state.value
+        ui.runOnUiThread {
+            reader.choose(StudioRole.Reader)
+            reader.connect(Invitation(LocalEndpoint(offer.addresses.first(), offer.port), offer.pin, offer.code!!))
+        }
+        ui.waitUntil(15_000) { camera.state.value.candidate == reader.state.value.pin }
+        ui.runOnUiThread { camera.approve(reader.state.value.pin, true) }
+        ui.waitUntil(15_000) { reader.state.value.phase == Phase.Online }
+    }
+
+    @org.junit.After fun closeStudio() {
+        val camera = host ?: return
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            remote?.disconnect()
+            camera.revoke()
+        }
+        ui.waitUntil(10_000) { camera.state.value.pin.isNotEmpty() && camera.state.value.knownReader == null }
+        java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null); deleteEntry(testId) }
+        InstrumentationRegistry.getInstrumentation().targetContext.deleteSharedPreferences(testId)
+    }
 
     @Test fun captureThenDecodeVideoAndReadAac() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("allowTestRecording") == "yes")
@@ -47,6 +89,7 @@ class CaptureSmokeTest {
         val exportPath = "Movies/CueLens/Exports/"
         val existingCopies = published(exportPath)
         val prompting = args.getString("prompt") == "yes"
+        if (synthetic && prompting && args.getString("studioLoss") == "yes") pair(activity)
         val camera = hasText(context.getString(if (prompting) R.string.scripts else R.string.camera))
         ui.waitUntil(15_000) { ui.onAllNodes(camera).fetchSemanticsNodes().isNotEmpty() }
         ui.onNode(camera).performScrollTo().performClick()
@@ -111,6 +154,12 @@ class CaptureSmokeTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         try {
             android.os.SystemClock.sleep(2_000)
+            remote?.let { peer ->
+                ui.waitUntil(10_000) { peer.state.value.recording }
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { peer.disconnect() }
+                ui.waitUntil(10_000) { activity.studio.state.value.phase == Phase.Retrying }
+                assertTrue(activity.studio.localRecording)
+            }
             val firstWord = promptReader?.word ?: 0.0
             if (prompting) assertTrue(firstWord > 0)
             if (rotate) {
@@ -131,6 +180,7 @@ class CaptureSmokeTest {
             android.os.SystemClock.sleep(3_000)
             if (promptReader != null) {
                 assertTrue("Reader did not advance after rotation", promptReader.word > firstWord)
+                if (remote != null) assertTrue(activity.studio.localRecording)
                 InstrumentationRegistry.getInstrumentation().runOnMainSync {
                     activity.onBackPressedDispatcher.onBackPressed()
                 }

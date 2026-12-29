@@ -64,12 +64,13 @@ fun Group(title: Int, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun HomeRows(items: List<Destination>, open: (Destination) -> Unit) {
     items.forEachIndexed { index, item ->
-        val available = item != Destination.Pairing && item != Destination.Library
+        val available = item != Destination.Library
         val action = stringResource(when (item) {
             Destination.Camera -> R.string.open_camera
             Destination.Prompter -> R.string.open_prompt
             Destination.Combined -> R.string.open_combined
             Destination.Scripts -> R.string.open_scripts
+            Destination.Pairing -> R.string.open_studio
             else -> R.string.details
         })
         if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp))
