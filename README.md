@@ -1,5 +1,7 @@
 # CueLens for Android
 
+Version 0.4.0 adds the [local script library](docs/PHASE_04_REPORT.md). Open **Scripts** to edit the last selection. Use **Script library** to search, filter, restore or launch a script directly. **Tools** contains organization, chapter, duplication, import and TXT export actions. The editor saves automatically. See the [manual checks](docs/TESTING.md#phase-04-local-scripts) for supported formats and the [limitations](docs/KNOWN_LIMITATIONS.md) before importing documents.
+
 Version 0.3.0 adds the [Phase 03 teleprompter](docs/PHASE_03_REPORT.md). Open **Scripts**, type or paste text and choose **Read full screen** or **Record with script**. Both studio modes reopen the selected script at its saved position. Tap the WPM button to set speed, text, guide, mirrors, brightness, countdown, volume controls and three presets. Drag the text to pause and scroll. The round arrow returns to the start.
 
 In Camera and Teleprompter, use the top-left handle to move the script close to the lens and the lower-right handle to resize it. Play rehearses. Record starts scrolling when recording starts. Pause and restart affect only the script. Stop finalizes video. See the [testing guide](docs/TESTING.md#phase-03-teleprompter) before using it for a take.

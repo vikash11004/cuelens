@@ -16,7 +16,7 @@ class CueLens : Application() {
     private val files by lazy { DeviceFiles(this) }
     private val database by lazy {
         Room.databaseBuilder(this, CueDatabase::class.java, "cuelens.db")
-            .addMigrations(protectScriptFields)
+            .addMigrations(protectScriptFields, app.cuelens.data.libraryMigration)
             .build()
     }
 

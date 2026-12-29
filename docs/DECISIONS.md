@@ -1,5 +1,15 @@
 # CueLens decisions
 
+## Phase 04
+
+| Decision | Reason and consequence |
+| --- | --- |
+| Room schema 3 with encrypted organization fields | Existing script identities and ciphertext survive upgrades. Local search can include the body without indexing private text in SQLite. |
+| Ordered character anchors | Chapters do not add spoken headings or markup to exported text. The editor repositions anchors after edits and readers translate them to the word timeline. |
+| Recoverable deletion | A deletion timestamp hides scripts from active views and counts. Users choose when to purge them. |
+| Native document APIs | Android handles user-selected URIs. PDF text needs API 35. TXT and DOCX can be processed back to the existing minimum SDK without new runtime dependencies. |
+| Recording association | MediaStore URI keys can be resolved against a script ID and revision later. Video writing stays independent of the library. |
+
 ## Phase 03
 
 | Decision | Reason and consequence |

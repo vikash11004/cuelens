@@ -15,6 +15,49 @@ import org.junit.Test
 class PromptDeviceTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun renameDuplicateAndChapterJump() {
+        val context = ui.activity.applicationContext
+        val model = ui.activity.prompts
+        fun click(name: Int) {
+            val match = hasText(context.getString(name), substring = name == R.string.script_tools) and hasClickAction()
+            ui.waitUntil(15_000) { ui.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
+            val button = ui.onNode(match)
+            if (!button.isDisplayed()) button.performScrollTo()
+            button.performClick()
+        }
+        click(R.string.scripts)
+        click(R.string.new_script)
+        ui.waitUntil(10_000) { !model.loading }
+        ui.onNodeWithTag("script-title").performTextReplacement("Test title")
+        ui.onNodeWithTag("script-body").performTextReplacement("Opening and conclusion")
+        Espresso.closeSoftKeyboard()
+        ui.runOnIdle { model.edit(info = model.script.organization.copy(favorite = true,
+            chapters = listOf(app.cuelens.data.Chapter(12, "Part two")))) }
+        val first = model.script.id
+        click(R.string.script_tools)
+        click(R.string.duplicate_script)
+        ui.waitUntil(10_000) { !model.loading && model.script.id != first }
+        val second = model.script.id
+        assertTrue(model.script.organization.favorite)
+        ui.onNodeWithTag("script-title").performTextReplacement("Second title")
+        Espresso.closeSoftKeyboard()
+        click(R.string.use_reader)
+        click(R.string.chapter_list)
+        ui.onNodeWithText("Part two").performClick()
+        ui.waitUntil(10_000) { model.reader.word == 2.0 }
+        Espresso.pressBack()
+        ui.waitUntil(10_000) { ui.onAllNodesWithTag("script-body").fetchSemanticsNodes().isNotEmpty() }
+        for (id in listOf(second, first)) {
+            ui.runOnIdle { model.select(id) }
+            ui.waitUntil(10_000) { !model.loading }
+            assertEquals(if (id == first) "Test title" else "Second title", model.script.title)
+            ui.runOnIdle { model.select(null, remove = true) }
+            ui.waitUntil(10_000) { !model.loading }
+            val job = ui.runOnIdle { model.purge(id) }
+            runBlocking { job.join() }
+        }
+    }
+
     @Test fun standaloneEditingControlsCheckpointAndRecreation() {
         val activity = ui.activity
         val context = activity.applicationContext
@@ -83,7 +126,19 @@ class PromptDeviceTest {
             ui.onNodeWithText(label(R.string.delete_script)).performScrollTo().performClick()
             ui.onAllNodesWithText(label(R.string.delete_script)).onLast().performClick()
             ui.waitUntil(10_000) { !model.loading && model.words.count == 0 }
-            assertEquals(0.0, runBlocking { persisted.position(row) }, 0.0)
+            assertEquals(checkpoint, runBlocking { persisted.position(row) }, 0.0)
+            waitFor(hasTestTag("script-body"))
+            ui.onNode(hasText(label(R.string.library_title)) and hasClickAction()).performScrollTo().performClick()
+            waitFor(hasText(label(R.string.trash_scripts)))
+            ui.onNodeWithText(label(R.string.trash_scripts)).performScrollTo().performClick()
+            waitFor(hasText(label(R.string.restore_script)))
+            ui.onAllNodesWithText(label(R.string.restore_script)).onFirst().performScrollTo().performClick()
+            ui.waitUntil(10_000) { !model.loading && model.script.id == row.id }
+            assertEquals(checkpoint, model.reader.word, .001)
+            ui.runOnIdle { model.select(null, remove = true) }
+            ui.waitUntil(10_000) { !model.loading }
+            ui.runOnIdle { model.purge(row.id) }
+            ui.waitUntil(10_000) { runBlocking { persisted.position(row) } == 0.0 }
         } finally {
             ui.runOnIdle {
                 model.configure(original, true)

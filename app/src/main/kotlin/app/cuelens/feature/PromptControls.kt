@@ -29,6 +29,7 @@ internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, contro
     val brightness = model.style.brightness
     val active by rememberUpdatedState(controls)
     val current by rememberUpdatedState(stage)
+    LaunchedEffect(reader) { model.used() }
     LaunchedEffect(reader, stage) { reader.sync(stage) }
     LifecycleResumeEffect(reader, activity) {
         val window = activity.window
@@ -101,6 +102,7 @@ internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, contro
 
 @Composable
 internal fun PromptControls(model: PromptModel, stage: Stage, edit: () -> Unit) {
+    var chapters by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     val reader = model.reader
     val ready = stage == Stage.Idle || stage == Stage.Recording
@@ -135,11 +137,20 @@ internal fun PromptControls(model: PromptModel, stage: Stage, edit: () -> Unit) 
                 }
             }
             Text("$percent%", style = MaterialTheme.typography.bodyMedium)
+            if (model.script.organization.chapters.isNotEmpty()) TextButton(
+                onClick = { reader.pause(); chapters = true }, enabled = ready
+            ) { Text(stringResource(R.string.chapter_list)) }
             if (stage == Stage.Idle) TextButton(onClick = { reader.pause(); edit() }) {
                 Text(stringResource(R.string.edit_prompt))
             }
         }
         if (model.failed) TextButton(onClick = model::retry) { Text(stringResource(R.string.reader_failed)) }
+    }
+    if (chapters) CameraPanel(R.string.chapter_list, { chapters = false }) {
+        TextButton(onClick = { model.chapter(0); chapters = false }) { Text(stringResource(R.string.reading_start)) }
+        model.script.organization.chapters.forEach { item ->
+            TextButton(onClick = { model.chapter(item.offset); chapters = false }) { Text(item.name) }
+        }
     }
     if (settings) PromptOptions(model) { settings = false }
 }

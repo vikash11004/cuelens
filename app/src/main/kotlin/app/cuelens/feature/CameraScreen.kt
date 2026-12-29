@@ -130,7 +130,12 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
     val seconds = prompts?.style?.seconds ?: cameraSeconds
     var audio by rememberSaveable { mutableStateOf(true) }
     var panel by remember { mutableStateOf<Panel?>(null) }
-    if (prompts != null) PromptSession(prompts, take.stage, panel == null)
+    if (prompts != null) {
+        PromptSession(prompts, take.stage, panel == null)
+        LaunchedEffect(take.stage, take.sessionId) {
+            if (take.stage == Stage.Recording) take.sessionId?.let { prompts.link(it) }
+        }
+    }
     val ask = mic.access != Access.Granted
     val sound = audio && ui.catalog?.audioAvailable == true
     val switchLabel = stringResource(R.string.switch_lens)

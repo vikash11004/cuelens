@@ -44,7 +44,7 @@ class RecoveryTest {
             db.version = 1
         }
         val db = Room.databaseBuilder(context, CueDatabase::class.java, name)
-            .addMigrations(protectScriptFields).build()
+            .addMigrations(protectScriptFields, app.cuelens.data.libraryMigration).build()
         try {
             val row = ScriptRow("test", "sample title", "sample content", 123)
             assertEquals(row, db.scripts().find(row.id))

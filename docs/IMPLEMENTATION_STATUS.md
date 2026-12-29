@@ -1,12 +1,14 @@
 # Implementation status
 
+**Phase 04 · Local scripts** ships in 0.4.0. [Phase report](PHASE_04_REPORT.md) and [testing](TESTING.md#phase-04-local-scripts) cover Room upgrades, library organization, search, recent and favorite filters, chapter navigation, trash, local document exchange and recording links. Physical device testing remains open. Work stops at Phase 04.
+
 **Phase 03 · Basic teleprompter** is implemented in version 0.3.0. See the [phase report](PHASE_03_REPORT.md), [orientation and export](PHASE_02_REPORT.md), [camera hardening](PHASE_01_HARDENING.md) and [device matrix](DEVICE_TEST_MATRIX.md). Physical validation remains open.
 
 | Scope | Delivered |
 | --- | --- |
 | Build and boundaries | Kotlin DSL, Android app, JVM domain, Kotlin and Compose, checked-in Gradle wrapper, version catalog, runtime lockfiles, Git exclusions |
 | Injection and state | Application-owned graph, AndroidX ViewModel factory, Coroutines, Flow, lifecycle-aware collection, scoped failures and retries |
-| Local persistence | Room v2 and v1 migration, protected script fields, lazy count observation, theme and corruption recovery |
+| Local persistence | Room v3 with v1 and v2 migrations, protected script fields and metadata, active script counts, theme and corruption recovery |
 | Device integration | Manifest and permission checks, gated Activity Result launcher, temporary local document check, interrupted file cleanup, periodic capacity checks and fixed-code diagnostics |
 | UI | English, Hindi and Spanish, adaptive scrollable home and settings, multiple separating folds, heading semantics, color, type, spacing, shape and motion tokens, Navigation Compose |
 | Validation | JUnit, coroutine tests, Android instrumentation, Compose navigation tests, fold layout checks and lint |
@@ -18,9 +20,9 @@
 | Camera and Teleprompter | Camera controls and export plus a draggable, resizable, synchronized UI-only script |
 | Professional Camera | Fitted preview, front/rear selection, diagnostics, focus, zoom, quality and countdown, microphone or silent MP4, orientation lock, timer, storage, last-take metadata, gallery export, playback and sharing |
 | Standalone Teleprompter | Full-screen reader, manual and timed scrolling, mirrors, guide, custom typography and colors, presets, countdown, brightness and foreground key controls |
-| Scripts | Encrypted local editor, clipboard paste, automatic saving, selection, confirmed deletion and per-script reading position |
+| Scripts | Protected editor, autosave, duplication, organization, search and sorting, recoverable deletion, progress, chapters, imports, Android shares, TXT export and direct reader launch |
 | Media Library | Unavailable, information only |
 | Device Pairing | Unavailable, information only |
 | Settings | Change appearance, review local data and permission status, test file access |
 
-The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. Opening Professional Camera also retries pending publication, protects active rows, offers a raw copy for damaged files and loads 24-hour rate history. Capture now monitors silence, track timing, battery, storage throughput and framing. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off. Phase 04 and later work remain unstarted.
+The quality selector lists individual lens, size, codec, target fps and bitrate combinations. CameraX binds separate preview and recording outputs. The app checks track samples before publishing to Movies/CueLens. Opening Professional Camera also retries pending publication, protects active rows, offers a raw copy for damaged files and loads 24-hour rate history. Capture now monitors silence, track timing, battery, storage throughput and framing. A device passing configuration checks still requires recording and playback tests. Hardware throughput, sustained recording and acoustic synchronization have no physical sign-off. Future pairing and media library work remains outside Phase 04.

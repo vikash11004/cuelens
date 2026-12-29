@@ -22,7 +22,9 @@ internal class PromptModel(
         private set
     var script by mutableStateOf(blank())
         private set
-    var titles by mutableStateOf(emptyMap<String, String>())
+    val library = ScriptLibrary(dao)
+    var notice by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
         private set
     var words by mutableStateOf(ScriptWords(""))
         private set
@@ -55,17 +57,7 @@ internal class PromptModel(
         failed = false
         guarded {
             try {
-                val ids = withContext(Dispatchers.IO) { dao().ids() }
-                val selected = store.selectedId()?.takeIf { it in ids } ?: ids.firstOrNull()
-                val names = linkedMapOf<String, String>()
-                var active = blank()
-                for (id in ids) {
-                    val row = withContext(Dispatchers.IO) { checkNotNull(dao().find(id)) }
-                    names[id] = label(row)
-                    if (selected == id) active = row
-                }
-                titles = names
-                attach(active)
+                attach(library.current(store.selectedId()) ?: blank())
                 loaded = true
                 // Corrupt appearance data must not prevent access to script text.
                 style = store.load(0) ?: PromptStyle()
@@ -76,7 +68,6 @@ internal class PromptModel(
         }
     }
 
-    private fun label(row: ScriptRow) = row.title.ifBlank { row.content.trimStart().take(48) }
 
     private suspend fun attach(row: ScriptRow) {
         countJob?.cancel()
@@ -88,9 +79,12 @@ internal class PromptModel(
         dirty = false
     }
 
-    fun edit(title: String = script.title, content: String = script.content) {
+    fun edit(title: String = script.title, content: String = script.content,
+        info: Organization = script.organization) {
         val changed = script.content != content
-        script = ScriptRow(script.id, title, content, maxOf(System.currentTimeMillis(), script.modifiedAtMillis + 1))
+        val now = System.currentTimeMillis()
+        script = script.copy(title = title, content = content, organization = info.rebase(script.content, content),
+            modifiedAtMillis = maxOf(now, script.modifiedAtMillis + 1), used = now)
         if (changed) {
             countJob?.cancel()
             fun reset(tokens: ScriptWords) {
@@ -116,8 +110,7 @@ internal class PromptModel(
         writes.withLock {
             val row = script
             if (dirty) {
-                withContext(Dispatchers.IO) { dao().save(row) }
-                titles = titles + (row.id to label(row))
+                library.save(row)
                 if (script == row) dirty = false
             }
             if (row == script && row.modifiedAtMillis > 0) store.checkpoint(row, reader.clock.position)
@@ -129,27 +122,71 @@ internal class PromptModel(
         guarded { flush() }
     }
 
-    fun select(id: String?, remove: Boolean = false) {
+    fun select(id: String?, remove: Boolean = false, duplicate: Boolean = false,
+        imported: Pair<String, String>? = null, after: () -> Unit = {}) {
         if (loading) return
         loading = true
         guarded {
             try {
                 draftJob?.cancel()
                 flush()
-                if (remove) {
-                    val old = script.id
-                    withContext(Dispatchers.IO) { dao().delete(old) }
-                    titles = titles - old
-                    attach(blank())
-                    store.forget(old)
-                } else {
-                    val row = if (id == null) blank()
-                        else withContext(Dispatchers.IO) { checkNotNull(dao().find(id)) }
-                    attach(row)
-                    flush()
+                val row = when {
+                    remove -> {
+                        library.save(script.copy(deleted = System.currentTimeMillis()))
+                        blank()
+                    }
+                    duplicate -> library.create(script.title.take(152) + " (copy)", script.content, script.organization)
+                    imported != null -> library.create(imported.first, imported.second)
+                    id != null -> library.open(id)
+                    else -> blank()
                 }
+                attach(row)
+                flush()
+                after()
             } finally {
                 loading = false
+            }
+        }
+    }
+
+    fun purge(id: String) = guarded {
+        library.purge(id)
+        store.forget(id)
+    }
+
+    fun used() {
+        script = script.copy(used = System.currentTimeMillis())
+        dirty = true
+        checkpoint()
+    }
+
+    fun link(session: String) = guarded {
+        val row = script
+        flush()
+        withContext(Dispatchers.IO) { dao().associate(SessionScript(session, row.id, row.modifiedAtMillis)) }
+    }
+
+    fun chapter(offset: Int) {
+        reader.pause()
+        val index = words.starts.indexOfFirst { it >= offset }
+        reader.seek((if (index < 0) words.count else index).toDouble())
+        checkpoint()
+    }
+
+    fun documents(export: Boolean = false, action: () -> Pair<String, String>?) {
+        if (busy) return
+        busy = true
+        guarded {
+            try {
+                val result = withContext(Dispatchers.IO) { action() }
+                if (result != null) select(null, imported = result)
+                else notice = R.string.export_ok
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                notice = (error as? DocumentError)?.messageId ?:
+                    if (export) R.string.export_error else R.string.import_error
+            } finally {
+                busy = false
             }
         }
     }

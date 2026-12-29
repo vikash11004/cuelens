@@ -34,8 +34,15 @@ class MainActivity : ComponentActivity() {
     internal val prompts by viewModels<PromptModel> { (application as CueLens).modelFactory }
     private val model by viewModels<AppModel> { (application as CueLens).modelFactory }
 
+    internal val incoming = androidx.compose.runtime.mutableStateOf<android.content.Intent?>(null)
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == android.content.Intent.ACTION_SEND) incoming.value = intent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && intent.action == android.content.Intent.ACTION_SEND) incoming.value = intent
         enableEdgeToEdge()
         setContent {
             val state by model.state.collectAsStateWithLifecycle()

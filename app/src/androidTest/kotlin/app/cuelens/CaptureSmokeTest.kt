@@ -141,6 +141,11 @@ class CaptureSmokeTest {
             if (rotate) automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
         }
         val uri = ContentUris.withAppendedId(collection, (published() - before).single())
+        if (prompting) {
+            val link = kotlinx.coroutines.runBlocking { activity.prompts.library.association(uri.toString()) }
+            assertEquals(activity.prompts.script.id, link?.scriptId)
+            assertEquals(activity.prompts.script.modifiedAtMillis, link?.revision)
+        }
         val reader = MediaExtractor()
         try {
             reader.setDataSource(context, uri, null)

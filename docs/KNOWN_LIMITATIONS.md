@@ -1,4 +1,12 @@
-# Known limitations · Phase 03
+# Known limitations · Phase 04
+
+## Local scripts · 0.4.0
+
+- Files must be at most 8 MiB and produce at most 100,000 UTF-16 units. TXT uses strict UTF-8. DOCX supports ordinary WordprocessingML body text, paragraph breaks, tabs and line breaks. Up to 512 ZIP entries and 16 MiB total expanded data are allowed. Password protection, layout fidelity, headers, images, macros and embedded attachments are outside the importer.
+- PDF text extraction uses [PdfRenderer.Page.getTextContents](https://developer.android.com/reference/android/graphics/pdf/PdfRenderer.Page#getTextContents()) on API 35 and above. Use TXT or paste on earlier versions. Maximum 150 pages. Scans without text return a specific notice. Mixed PDFs yield available text only. Check reading order and column breaks. No OCR or online conversion.
+- One folder and one category per script, each up to 80 UTF-16 units. Matching names group scripts. Empty groups disappear. Each script supports 250 chapter anchors with names up to 100 units. Replacing a whole passage can move anchors within it to the start of the edit. Review chapters after large rewrites.
+- Library searches decrypt candidate rows on device. Large libraries can take longer to search. Trash is retained until explicitly purged. Session links store script identity and revision against the capture URI. They do not archive historical text or track subsequent external movie deletion.
+- Android shares support one plain text or compatible content URI at a time. In an active reader or camera the request waits until the editor or Home is reached. The system picker can include third-party providers. Choose device storage to keep exported plaintext local. Exported copies and clipboard data are outside CueLens protection.
 
 ## Teleprompter · 0.3.0
 

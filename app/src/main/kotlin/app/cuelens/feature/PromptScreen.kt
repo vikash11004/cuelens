@@ -159,10 +159,13 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
             .padding(horizontal = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Header(target, back)
             FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { library = true }) { Text(stringResource(R.string.scripts)) }
+                TextButton(onClick = { model.checkpoint(); library = true }) { Text(stringResource(R.string.library_title)) }
                 TextButton(onClick = { model.select(null) }) { Text(stringResource(R.string.new_script)) }
                 TextButton(onClick = { confirm = true }, enabled = row.modifiedAtMillis > 0) {
                     Text(stringResource(R.string.delete_script))
+                }
+                ScriptTools(model, field.selection.start) { position ->
+                    field = field.copy(selection = TextRange(position.coerceIn(0, field.text.length)))
                 }
             }
             OutlinedTextField(row.title, {
@@ -173,7 +176,7 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
             },
                 Modifier.fillMaxWidth().testTag("script-title"), singleLine = true,
                 label = { Text(stringResource(R.string.script_title)) })
-            OutlinedTextField(field, ::update, Modifier.fillMaxWidth().heightIn(min = 156.dp, max = 360.dp)
+            OutlinedTextField(field, ::update, Modifier.fillMaxWidth().heightIn(min = 202.dp, max = 360.dp)
                 .testTag("script-body"), label = { Text(stringResource(R.string.script_body)) })
             FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = {
@@ -188,6 +191,8 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
                         }
                     } catch (_: SecurityException) { message = R.string.no_clip }
                 }) { Text(stringResource(R.string.paste_script)) }
+                Text(stringResource(R.string.characters, row.content.codePointCount(0, row.content.length)) + " · ",
+                    style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.read_time, model.words.count, model.words.duration(model.style.wpm)),
                     style = MaterialTheme.typography.bodyMedium)
             }
@@ -206,14 +211,7 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
             Spacer(Modifier.height(Space.md))
         }
     }
-    if (library) CameraPanel(R.string.scripts, { library = false }) {
-        if (model.titles.isEmpty()) Text(stringResource(R.string.empty_scripts))
-        model.titles.forEach { (id, title) ->
-            TextButton(onClick = { library = false; model.select(id) }) {
-                Text(title.ifBlank { stringResource(R.string.untitled_script) })
-            }
-        }
-    }
+    if (library) LibraryDialog(model, { library = false }, start)
     if (confirm) AlertDialog(onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.confirm_delete)) },
         confirmButton = {

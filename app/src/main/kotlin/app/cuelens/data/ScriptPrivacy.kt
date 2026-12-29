@@ -4,6 +4,8 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.json.JSONObject
+import org.json.JSONArray
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -42,7 +44,13 @@ internal object ScriptPrivacy {
             check(cipher.iv.size == ivBytes)
             return cipher.iv + cipher.doFinal(value.encodeToByteArray())
         }
-        return StoredScript(row.id, encrypt("title", row.title), encrypt("content", row.content), row.modifiedAtMillis)
+        val info = row.organization
+        val json = JSONObject().put("folder", info.folder).put("category", info.category)
+            .put("favorite", info.favorite).put("chapters", JSONArray().apply {
+                info.chapters.forEach { put(JSONArray().put(it.offset).put(it.name)) }
+            })
+        return StoredScript(row.id, encrypt("title", row.title), encrypt("content", row.content),
+            row.modifiedAtMillis, encrypt("metadata", json.toString()), row.used, row.deleted)
     }
 
     fun open(row: StoredScript): ScriptRow {
@@ -53,7 +61,17 @@ internal object ScriptPrivacy {
             cipher.updateAAD("$field:${row.id}".encodeToByteArray())
             return cipher.doFinal(bytes, ivBytes, bytes.size - ivBytes).decodeToString()
         }
-        return ScriptRow(row.id, decrypt("title", row.title), decrypt("content", row.content), row.modifiedAtMillis)
+        val info = row.metadata?.let {
+            val json = JSONObject(decrypt("metadata", it))
+            val chapters = json.getJSONArray("chapters")
+            Organization(json.getString("folder"), json.getString("category"), json.getBoolean("favorite"),
+                List(chapters.length()) { i ->
+                    val item = chapters.getJSONArray(i)
+                    Chapter(item.getInt(0), item.getString(1))
+                })
+        } ?: Organization()
+        return ScriptRow(row.id, decrypt("title", row.title), decrypt("content", row.content),
+            row.modifiedAtMillis, info, row.used, row.deleted)
     }
 }
 

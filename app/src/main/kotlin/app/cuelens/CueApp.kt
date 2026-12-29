@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.cuelens.core.AdaptivePage
@@ -43,6 +44,11 @@ fun CueApp(
     model: AppModel,
 ) {
     val nav = rememberNavController()
+    val host = androidx.activity.compose.LocalActivity.current as MainActivity
+    val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(host.incoming.value, route) {
+        if (route == "home" && host.incoming.value != null) nav.navigate(Destination.Scripts.name)
+    }
     val back: () -> Unit = { nav.popBackStack("home", inclusive = false) }
     val navigate: (Destination) -> Unit = { target ->
         if (nav.currentDestination?.route == "home") {
@@ -76,7 +82,6 @@ fun CueApp(
                     if (target == Destination.Camera) {
                         CameraScreen(permissions, posture, back)
                     } else if (target == Destination.Prompter || target == Destination.Combined || target == Destination.Scripts) {
-                        val host = androidx.activity.compose.LocalActivity.current as MainActivity
                         PromptScreen(target, host.prompts, permissions, posture, back)
                     } else if (target == Destination.Settings) {
                         LifecycleResumeEffect(model) {

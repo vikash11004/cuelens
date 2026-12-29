@@ -1,5 +1,17 @@
 # Device test matrix
 
+## Phase 04 · 0.4.0
+
+Use the [script checklist](TESTING.md#phase-04-local-scripts). Record the OS, device, document provider, actual file type and outcome. Each physical cell is pending.
+
+| Case | API 29–34 | API 35+ | Tablet or foldable |
+| --- | --- | --- | --- |
+| Upgrade v1 and v2, edit offline, cold resume, trash and restore | Pending | Pending | Pending |
+| TXT and DOCX, clipboard, incoming shares, output cancellation and round trip | Pending | Pending | Pending |
+| PDF text and image-only pages | Verify older-device guidance | Verify text and scan notice | Check OS behavior |
+| Search, organize, duplicate, chapter jump and both direct launches | Pending | Pending | Pending |
+| Portrait, landscape, keyboard, large type, TalkBack and recording associations | Pending | Pending | Pending |
+
 ## Phase 03 · 0.3.0
 
 Follow the [reader procedure](TESTING.md#phase-03-teleprompter). These columns track physical acceptance separately from [emulator evidence](PHASE_03_REPORT.md). Repeat phone cases on API 29 and a recent Android release.

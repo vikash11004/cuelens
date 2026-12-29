@@ -1,4 +1,14 @@
-# CueLens architecture · Phase 03
+# CueLens architecture · Phase 04
+
+## Phase 04 · Local script library
+
+Room schema 3 extends scripts with nullable encrypted metadata, last-use time and deletion time. The 2→3 migration preserves title and body ciphertext and existing revision timestamps. Version 1 upgrades chain through the existing encryption migration. The metadata blob uses the existing Keystore-backed field protection with its own field identity. It contains folder, category, favorite and ordered chapter names and text offsets. Folders and categories are flat labels. ScriptLibrary reads on IO, searches decrypted rows locally and returns listing summaries. There is no plaintext search index.
+
+PromptModel serializes draft writes, waits for them before switching documents and checkpoints on lifecycle changes. Debounce is 450 ms. A duplicate receives a new identifier and separate progress. Soft deletion preserves the original revision and DataStore position. Permanent removal cascades to session links and clears the checkpoint. Chapter offsets track edits using the common prefix and suffix. Both reader modes translate the selected offset into a word position.
+
+The writer exposes the active MediaStore URI as a session key. On entering Recording the combined UI asynchronously associates that key with the script ID and revision in session_scripts. Script I/O never gates camera capture. The table has no dependency on camera or preview types.
+
+The editor uses OpenDocument and CreateDocument. An incoming ACTION_SEND waits for confirmation in the editor. ScriptDocuments reads bounded streams on IO, decodes UTF-8, streams DOCX ZIP entries through size checks and parses WordprocessingML with XML declarations for external entities rejected. Android 15+ PdfRenderer reads native text from a temporary private file cleaned in a finally block. Imports create new scripts. Exports contain only UTF-8 body text.
 
 ## Boundaries
 

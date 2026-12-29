@@ -151,6 +151,16 @@ adb shell am instrument -w -e class app.cuelens.CaptureSmokeTest -e allowTestRec
 
 For landscape, change the emulator acceleration to landscape before starting and pass `-e ratio 16:9`. Add `-e front yes` to switch lenses. Omit `-e prompt yes` for Professional Camera. The test verifies the recording tracks, orientation, sample frames, absence of a bright magenta UI marker, byte-identical export and recovery. The combined run checks reader motion across rotation and pause on stop.
 
+## Phase 04 local scripts
+
+1. Use the build and emulator commands above. On a disposable device upgrade an installation containing older scripts using the same signing key. Work in airplane mode. Check previously saved script text and reading positions before editing.
+2. Open Scripts, choose New, enter a title and paste a paragraph. Rename in the title field. Observe saving, saved and word, character and reading time feedback. Type rapidly, rotate, background immediately and reopen. After the saved indicator appears, force-stop and verify a cold restart.
+3. Use Tools → Organize to assign a folder and category and toggle favorite. Use Tools → Duplicate, change the copy and verify the original. In Script library try title, body and chapter searches, filters, sorting, recent items and direct Read and Camera actions.
+4. Place the insertion cursor at a paragraph start. Use Tools → Chapters to add a name. Insert text before it. Check chapter navigation in the editor and both readers. Read part of the script and exit. Delete it, open Script library → Deleted, restore and verify progress. Test permanent deletion only on a disposable copy.
+5. Use Tools → Import with a UTF-8 TXT, DOCX with multiple paragraphs, selectable PDF and scanned PDF. Verify the API-specific PDF guidance. Try cancel, invalid UTF-8, wrong extension, oversized content, truncated archives, malformed XML and password protection. Failed imports should leave the draft intact.
+6. In another app share text or a supported document to CueLens. Cancel once, then confirm. Verify a new local script. Use Tools → Export TXT with device storage, inspect the UTF-8 file and import it into a new script. Check permission denial and storage failure. Never use real private scripts for diagnostics.
+7. Run the Phase 03 synthetic recording command. The combined test now checks that the recorded URI resolves to the selected script and revision. Repeat the physical camera checks with an imported script in both orientations.
+
 ## Dependency changes
 
 Edit `gradle/libs.versions.toml` deliberately. After reviewing compatibility, regenerate runtime locks using `.\gradlew.bat :app:dependencies :domain:dependencies --write-locks`. Review both lockfile diffs for unexpected transitive changes and run the full check again. Do not edit generated Room schema JSON manually.

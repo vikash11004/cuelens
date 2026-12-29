@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class CaptureIssue { Permission, Storage, Space, Heat, Battery, Audio, Interrupted, Encoder, Camera, Start, Stop }
 
 data class TakeState(
+    val sessionId: String? = null,
     val stage: Stage = Stage.Idle,
     val secondsLeft: Int = 0,
     val elapsedSeconds: Long = 0,
@@ -172,7 +173,7 @@ internal class CaptureWriter(
         if (closed || ui.preserving || ui.publication == Publication.Pending || !take.countdown()) return
         selected = mode
         health = CaptureHealth()
-        ui = ui.copy(stage = take.stage, issue = null, publication = null, audio = audio,
+        ui = ui.copy(stage = take.stage, sessionId = null, issue = null, publication = null, audio = audio,
             elapsedSeconds = 0, secondsLeft = seconds, timingWarning = false, quiet = false,
             throughput = 0, lastFps = null, recovered = 0, preserved = false)
         countdown = scope.launch {
@@ -265,7 +266,8 @@ internal class CaptureWriter(
             AudioStats.AUDIO_STATE_SOURCE_SILENCED, AudioStats.AUDIO_STATE_SOURCE_ERROR,
             AudioStats.AUDIO_STATE_ENCODER_ERROR, AudioStats.AUDIO_STATE_MUTED,
         )
-        ui = ui.copy(stage = take.stage, elapsedSeconds = stats.recordedDurationNanos / 1_000_000_000L,
+        ui = ui.copy(stage = take.stage, sessionId = output.movie.uri.toString(),
+            elapsedSeconds = stats.recordedDurationNanos / 1_000_000_000L,
             quiet = health.quiet, throughput = health.bytesPerMinute,
             issue = if (muted && ui.issue == null) CaptureIssue.Audio else ui.issue)
         if (take.stage == Stage.Recording && output.mode.space(ui.free ?: 0, output.audio, ui.throughput) == SpaceLevel.Stop) {
