@@ -1,0 +1,59 @@
+# CueLens architecture · Phase 01
+
+## Boundaries
+
+```text
+:app    CueLens application → MainActivity → CueApp / Navigation Compose → feature
+          │                     │                       │
+          │                     └── AppModel ← events ──┘
+          │                          │
+          ├── data adapters ─────────┤
+          └── engine adapters ───────┤
+                                     ▼
+:domain                 preferences, local data, space and access policy
+```
+
+The JVM module `:domain` has no Android or UI dependencies. It defines appearance keys, permission decisions and the ports that the state owner consumes. Only `:app` depends on `:domain`. Inside `:app`, Kotlin packages separate these responsibilities.
+
+| Owner | Responsibility |
+| --- | --- |
+| CueLens | Application-scoped Room database and a ViewModel factory with explicit constructor injection |
+| MainActivity | Edge-to-edge window, system icon contrast, lifecycle, permission host and WindowManager folding observations |
+| CueApp | Single navigation host, home start destination, seven named routes, standard Back and duplicate navigation guard |
+| AppModel | Read-only StateFlow, user actions, independent jobs for local sources, retry and failure state |
+| core | Theme tokens, adaptive page, Activity Result permission handling and fixed diagnostic codes |
+| data | Preferences DataStore, Room entity and DAO, database and domain adapters |
+| engine | DeviceStorage adapter, capacity, private copies, staging recovery and file access checks through DeviceFiles |
+| feature | Home groups, informational rows and settings controls with no direct SQL or file access |
+
+The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Remote transport and speech remain outside this phase.
+
+## State and recovery
+
+The activity collects state only while started. The ViewModel survives rotation. Navigation Compose owns the saved back stack, and DataStore restores appearance after process death. Window geometry and grants are rechecked independently of saved navigation. Home waits for the saved appearance before rendering, with a 750 ms fallback so a stalled load cannot permanently block navigation. Window tracking falls back to available width with a visible notice if its stream fails.
+
+DataStore publishes theme changes. Room construction and collection are deferred to Settings. On resume, Settings starts collection and refreshes the free byte count immediately and every 15 seconds. Pausing stops these jobs. The database opens off the main thread. A failed read leaves unrelated streams operational. Errors are mapped to localized messages with individual retry actions. Failed theme writes retain the pending choice for retry during the ViewModel lifetime. Cancellation propagates. Device diagnostics accept only fixed event codes and require a local debug log tag. No scripts, filenames, URIs, exception messages or analytics payloads enter that interface.
+
+## Local data and permissions
+
+- Room v2 keeps IDs and timestamps queryable. Android Keystore provides the AES-GCM key for title and text, with independent platform-generated IVs and field/row binding. The public DAO encrypts on write and authenticates on read off the main thread. A transactional migration seals v1 text before swapping tables. Keep both exported schemas in `app/schemas`. No destructive migration fallback is configured.
+- A single preferences DataStore named `settings` stores the stable appearance key. Missing values follow the system. An invalid key or DataStore corruption restores the device default with a visible notice until a new selection is persisted. Other IO errors remain retryable.
+- DeviceFiles accepts document-provider content URIs and a caller-specified byte ceiling. It streams a bounded private copy through a temporary file, syncs and renames on success, and deletes copies by generated UUID. Providers enforce URI access. A future importer must validate MIME type and contents before parsing. Settings uses ACTION_OPEN_DOCUMENT with a local-only preference for a disposable text-file check, capped at 1 MiB. A mutex serializes staging and startup cleanup, which only targets temporary parts. A failed copy never publishes an incomplete destination. This does not parse or save scripts.
+- The permission layer checks the merged manifest, platform grant, rationale and denial state. A feature must explain the need and receive confirmation before calling the launcher. Camera and microphone are optional permissions. Professional Camera requests the camera for preview and offers the microphone independently. Declining sound still permits an explicit silent take. Settings only observes status. No background service, network permission or broad storage access is present.
+- Backup is disabled and app files, preferences and databases are excluded from cloud backup and device transfer rules.
+
+## Adaptive layout and future boundaries
+
+Compact windows use a scrollable column. From 640 dp, paired groups share a header and form two columns with bounded width. All separating folds partition the window into safe rectangles. Up to two of the largest rectangles host independently scrollable groups. Single-section pages use the largest one. Typography follows font scale, controls have touch targets of at least 48 dp, and unavailability is expressed in text.
+
+## Native capture
+
+The camera screen owns CameraEngine, a lifecycle-scoped controller with a StateFlow. It receives the application context, navigation lifecycle, PreviewView and CaptureWriter. The writer owns no Activity or preview. It holds the recording strongly through the CameraX callback and can finish MediaStore work after the screen pauses. A process kill can still cut this work short.
+
+1. CameraCatalog examines the CameraX provider on IO. For each front and rear ID, it reads Camera2 private stream sizes, frame durations, autofocus and CameraX exposure ranges. It probes the Android default encoder for each advertised video MIME and releases it. The diagnostics panel distinguishes installed encoders, raw stream data, validated options, runtime rejections and the current session.
+2. VideoPolicy uses matching SDR quality, size, surface format, bitrate, rate and session checks. Regular sessions use the rate ranges returned for preview plus VideoCapture. A fixed range wins over a variable range at the same upper rate. Camera2 frame duration and published performance points can rule out a pairing. Unreported performance points limit automatic selection to 30 fps or below. Hardware and confirmed throughput come first, then resolution, proximity to 30 fps and AVC for ties. The UI displays the selected combination. Only automatic selection can try another profile on a bind failure.
+3. CameraX binds Preview and VideoCapture to the same lifecycle and lens. PreviewView owns a dedicated viewfinder surface. Recorder uses its own codec input and muxes video and optional AAC. There is no UI frame source. Tap coordinates go through PreviewView’s metering point factory, zoom uses the bound camera range. Capture rotation stays fixed while the viewfinder follows the display. A separate dark control layout moves beside the preview in wide windows and stays in the largest usable pane on a separating fold.
+4. A main-thread Take serializes Idle, Countdown, Starting, Recording and Finalizing. A monotonic deadline drives countdown. CameraX statistics drive elapsed time and signal microphone interruptions. Back stops an active take. Pausing also unbinds only the owned session. Storage and thermal checks run before recording and every second during capture. The low-space warning covers the last estimated minute above a reserve of at least 64 MiB or ten seconds of target data. The descriptor also has a file-size limit.
+5. MovieStore creates a unique pending MP4 on the primary shared volume. The CameraX descriptor is duplicated on start. Finalize triggers an IO check for readable samples, dimensions, MIME and requested AAC. Empty rows are removed. Playable video with a discrepancy is published with a warning. Unverified nonempty data stays pending. A failed publish can be retried in the same screen. For clips of at least two seconds with frame-count metadata, throughput below 90% of the lower target excludes that mode from later automatic choices for that screen. It remains manually selectable with a warning.
+
+VideoMode, VideoPolicy, space thresholds and Take are Android-independent. Future native implementations can reuse those rules without binding platform surfaces to Compose, Android permissions or Room.

@@ -1,0 +1,97 @@
+# Testing CueLens
+
+Follow the [Windows setup and installation instructions](../README.md) first. Use a disposable emulator for connected tests. The runner installs and removes test packages and can remove application data. Phase 01 ran on a read-only API 37 virtual device. Start with capture permissions ungranted for the rationale test. The connected runner installs its own test build. Do not use a personal device containing irreplaceable app data.
+
+## Automated checks
+
+From the repository root in PowerShell, with the environment from the README, run the following.
+
+```powershell
+.\gradlew.bat clean :app:assembleDebug :domain:test :app:testDebugUnitTest :app:lintDebug
+adb devices -l
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+Use one connected test device. For a clean repeat once dependencies are cached, append `--offline --no-build-cache --max-workers=3`. On macOS or Linux set the corresponding SDK and JDK paths and use `sh ./gradlew` in place of the batch wrapper.
+
+| Suite | Evidence |
+| --- | --- |
+| Domain | Appearance decoding, permission decisions, tuple validation, performance ranking, measured frame rates, storage, stop races and retry |
+| App JVM | Failed write and retry, independent database and storage recovery, cancellation, launch isolation and a stalled theme load |
+| Android instrumentation | Room upsert and protected v1 migration, corrupt preferences, raw URI rejection, staging failures and cleanup, pending movie cleanup, manifest policy, permission rationale, five future destinations and Back, accessibility semantics, DataStore and recreation, single and multiple hinges |
+
+Find local JVM results under `domain/build/reports/tests/test/` and `app/build/reports/tests/testDebugUnitTest/`. Android reports are under `app/build/reports/androidTests/connected/`. Lint writes `app/build/reports/lint-results-debug.html` and its text counterpart.
+
+## Verify the packaged artifact
+
+```powershell
+$tools = "$env:ANDROID_HOME\build-tools\36.0.0"
+$apk = ".\app\build\outputs\apk\debug\app-debug.apk"
+& "$tools\apksigner.bat" verify --verbose $apk
+& "$tools\aapt.exe" dump badging $apk
+Get-FileHash $apk -Algorithm SHA256
+```
+
+Expect package `app.cuelens`, launcher `app.cuelens.MainActivity`, minimum 29 and target 37. An app-specific AndroidX receiver permission may appear. Expect CAMERA and RECORD_AUDIO declarations, optional camera and microphone hardware, and no internet or broad storage grant.
+
+## Manual checklist
+
+1. Install the APK with the README commands. Launch offline. Confirm the app opens to Home without a sign-in, permission prompt or camera indicator.
+2. Inspect Camera and Teleprompter, Standalone Teleprompter, Scripts, Media Library and Device Pairing. Each row must say **Unavailable**. Open each, verify its name and explanation, then use both the top Back button and Android Back.
+3. Open the sliders icon labeled **Settings**. Check for the script count, available storage and **Not allowed** beside Camera and Microphone on a fresh install. A fresh database has zero scripts. Free space depends on the device.
+4. Select Dark, leave the screen and relaunch using the commands below. Confirm Dark remains selected. Repeat with Light. Choose Use device theme and change Android’s theme.
+5. Rotate on Home and Settings. Verify all controls remain reachable by scrolling, with no cutout overlap. Resize in split-screen. On a foldable, exercise book and tabletop postures, then unfold. Check hinge clearance and preservation of the current destination.
+6. Choose a local TXT file in File access check. Confirm the original remains unchanged and the check reports temporary copy removal. Cancel the picker, then try an oversized file and verify that a valid file still works.
+7. Repeat with large text and TalkBack. Verify labels, heading order, selected radio state and Back. Confirm no color-only availability indicator.
+8. On a dedicated test device, put the app in the background and return. Capacity should refresh. Check the [device matrix](DEVICE_TEST_MATRIX.md) before reporting hardware coverage.
+
+```powershell
+adb shell am force-stop app.cuelens
+adb shell am start -W -n app.cuelens/.MainActivity
+```
+
+## Repeatable launch and release checks
+
+With a disposable emulator or dedicated test phone, install the APK and run `.\tools\Measure-Startup.ps1 -Serial SERIAL -Samples 5`. Each sample force-stops the test package and records Android’s initial display time. This is a process-cold measurement with a potentially warm filesystem. It does not measure readiness to record. Keep all samples, failures, hardware, system image and power conditions in the report.
+
+For a clean signing environment, leave all four CUELENS variables unset and run the following.
+
+```powershell
+.\gradlew.bat :app:assembleRelease :app:bundleRelease --max-workers=2
+```
+
+This builds an unsigned optimized APK and app bundle. For an authorized distribution build only, provide `CUELENS_KEYSTORE` (absolute path outside the checkout), `CUELENS_KEY_ALIAS`, `CUELENS_STORE_PASSWORD` and `CUELENS_KEY_PASSWORD` via the signing environment and run the same tasks. Do not commit signing files or secrets. Confirm the release certificate and ownership before any distribution.
+
+## Opt-in recording test
+
+The regular suite leaves capture off. The separate test below **records a real video with audio and keeps it**. Use only a dedicated test device with consent, a nonprivate scene and one connected ADB target. Grant camera and microphone in the app first. The API 37 emulator run used emulated cameras, disabled host audio and ADB test grants. The test requires a working microphone path, starts the recommended mode, waits for recording, stops it, checks video and AAC samples, and decodes a frame from the new file.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+adb install -r -t .\app\build\outputs\apk\androidTest\debug\app-debug-androidTest.apk
+adb shell am instrument -w -e notClass app.cuelens.CaptureSmokeTest app.cuelens.test/androidx.test.runner.AndroidJUnitRunner
+# Grant access from Professional Camera and return Home before this opt-in command.
+adb shell am instrument -w -e class app.cuelens.CaptureSmokeTest -e allowTestRecording yes app.cuelens.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+## Phase 01 physical camera checklist
+
+Use a dedicated API 29+ phone with space for the test, a nonprivate test scene and a subject who consents to the test. Do not erase the app or existing footage to repeat a test. Log device model, Android build, lens, orientation, mode, target and actual frame rates, codec, bytes, timing, thermal state and failures. Never log identifiers or personal content.
+
+1. Open Professional Camera. Deny camera access once, try again, and test the settings link after Android blocks prompts. Grant access and check the preview. Deny microphone access, choose silent video and confirm there is no audio track. Enable the microphone from the camera screen, grant it, and confirm the mic indicator appears during recording. Check Settings after both grant and revocation.
+2. Open the information icon. Compare front and rear camera sizes, exposure ranges, encoder names, hardware labels and checked combinations. Verify missing modes cannot be selected. Switch cameras before each series. On fixed-focus or single-lens hardware check that the unavailable controls stay inactive. On supported hardware tap near and far targets, drag zoom to both ends and check framing and focus during playback.
+3. Tap the quality row. Select highest sustainable quality, then each offered 720p, 1080p, 1440p and 4K option, both AVC and HEVC, and each offered rate, including variable ranges. Record a moving subject for at least 30 seconds per combination. Compare target with file metadata and measured rate. Verify no silent downgrade. Repeat one take for 10 minutes and the recommended mode for 60 minutes where safe. Stop on a thermal warning. Keep actual failures and unsupported modes in separate columns.
+4. Test 0, 3, 5 and 10 second countdowns. Cancel once using Back and once using the square. Confirm no empty gallery item. Start again and verify elapsed time begins with recording. Stop promptly, double tap Stop, then start a new take only after finalization. Repeat in portrait, both landscape directions and with rotation during a take. The capture orientation should follow the starting display. Verify all corners, front-camera text direction, aspect ratio and playback in two players. No zoom slider, timer, focus ring, system bar or other UI should be visible.
+5. With sound enabled, record a visible clap with a sharp sound near the microphone at the start and end of a long take. Inspect the first frame of hand contact against the waveform onset in an editor. Log signed offsets in milliseconds and drift. Target absolute error is at most 50 ms at both ends. Similar track durations alone cannot establish sync. Verify intelligibility, dropouts and interruption behavior when the microphone privacy switch changes.
+6. Verify the estimate against elapsed time and resulting bytes. On a spare volume or isolated test device check the low-storage warning, automatic stop and subsequent retry after space is restored. Check interruption by Home, lock screen, another camera client and a normal phone call. Confirm the camera indicator clears and playable files appear once under Movies/CueLens. Test returning, switching lens and starting another take. Do not deliberately overheat a phone.
+7. Optional desktop verification with FFmpeg tools on a copy of each test clip follows. Check for one H.264 or HEVC stream and AAC only when selected. Review the rotation tag or display matrix, nominal and average rate and all decode errors.
+
+```powershell
+ffprobe -v error -show_streams -show_format -of json .\take.mp4
+ffmpeg -v error -i .\take.mp4 -f null -
+```
+
+## Dependency changes
+
+Edit `gradle/libs.versions.toml` deliberately. After reviewing compatibility, regenerate runtime locks using `.\gradlew.bat :app:dependencies :domain:dependencies --write-locks`. Review both lockfile diffs for unexpected transitive changes and run the full check again. Do not edit generated Room schema JSON manually.

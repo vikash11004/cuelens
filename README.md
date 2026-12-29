@@ -1,0 +1,37 @@
+# CueLens for Android
+
+Phase 01 adds offline video capture under **Professional Camera**. Allow camera access there, use the quality row to choose a checked recording mode and countdown, then choose microphone or silent video. The red button starts a take and the square stops it. Wait for the save result before leaving. Published MP4 files are in **Movies/CueLens**. Open the information icon to inspect both cameras and encoders.
+
+Settings retains appearance, local storage, script count, permission status and the optional file access check. Camera and Teleprompter, Standalone Teleprompter, Scripts, Media Library and Device Pairing are still unavailable. See the [Phase 01 report](docs/PHASE_01_REPORT.md) for test results and [physical checks](docs/TESTING.md#phase-01-physical-camera-checklist) before relying on a device.
+
+## Build and run on Windows
+
+Install Android Studio with its bundled runtime. In SDK Manager install Android SDK Platform 37.2, Build Tools 36.0.0 and Platform Tools. The initial build needs access to the Gradle and Maven repositories. Run in PowerShell from the project root with the default Studio and SDK paths.
+
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+$env:ANDROID_HOME = "$HOME\AppData\Local\Android\Sdk"
+$env:Path = "$env:JAVA_HOME\bin;$env:ANDROID_HOME\platform-tools;$env:Path"
+.\gradlew.bat :app:assembleDebug
+```
+
+The APK is at [app/build/outputs/apk/debug/app-debug.apk](app/build/outputs/apk/debug/app-debug.apk). Android Studio can also open the root folder directly. Use the checked-in Gradle wrapper.
+
+Start one API 29+ emulator in Device Manager, or enable USB debugging on a test device, connect it and approve the computer on the device. Confirm the intended serial is listed as `device`.
+
+```powershell
+adb devices -l
+adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+adb shell am start -W -n app.cuelens/.MainActivity
+```
+
+With multiple devices, insert `-s SERIAL` after `adb` in both commands. A different signing key can prevent updates. Preserve any data and use a matching key or a separate emulator. The debug build is for development only.
+
+## Project guide
+
+- [Permanent instructions](AGENTS.md) and [product specification](docs/prd.md.md)
+- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/DECISIONS.md)
+- [Testing commands and manual checks](docs/TESTING.md) and [device matrix](docs/DEVICE_TEST_MATRIX.md)
+- [Status](docs/IMPLEMENTATION_STATUS.md), [limitations](docs/KNOWN_LIMITATIONS.md) and [original report](docs/PHASE_00_REPORT.md) and [Phase 00 follow-up](docs/PHASE_00_HARDENING.md)
+
+Keep the wrapper, version catalog and exported Room schemas in source control. Local SDK paths, build outputs, logs and signing material are ignored.
