@@ -81,4 +81,21 @@
     <string name="encoder_note">Android elige el codificador de cada códec. Algunas alternativas instaladas pueden no estar disponibles.</string>
     <string name="no_auto">No hay un modo recomendado. Elige una opción comprobada para probarla.</string>
     <string name="rotate_capture">El vídeo sigue la orientación del dispositivo aunque la pantalla esté bloqueada.</string>
+    <string name="last_movie">Último vídeo · Exportar</string>
+    <string name="turn_device">Gira el dispositivo para encuadrar. La orientación se fija al tocar Grabar.</string>
+    <string name="mirror_preview">Reflejar vista frontal</string>
+    <string name="unmirrored">Los vídeos se guardan sin reflejar.</string>
+    <string name="orientation_warning">No se pudo confirmar la orientación. Revisa el vídeo antes de compartirlo.</string>
+    <string name="stored_frame">Codificado %1$s · Rotación %2$d°</string>
+    <string name="frame_rate">%1$.2f fps</string>
+    <string name="duration">%1$.2f s</string>
+    <string name="share_video">Compartir</string>
+    <string name="open_video">Reproducir</string>
+    <string name="open_failed">Comprueba que el original está disponible y que tienes una aplicación compatible.</string>
+    <string name="gallery_copy">Guardar copia en la galería</string>
+    <string name="copy_details">Guarda otra copia en calidad original. Ocupa el mismo espacio.</string>
+    <string name="copy_saved">Copia guardada en Movies/CueLens/Exports</string>
+    <string name="copy_space">Libera espacio para la copia y vuelve a intentarlo.</string>
+    <string name="copy_failed">No se pudo guardar la copia. Comprueba el original y el espacio libre e inténtalo de nuevo.</string>
+    <string name="copy_cancelled">Copia cancelada.</string>
 </resources>

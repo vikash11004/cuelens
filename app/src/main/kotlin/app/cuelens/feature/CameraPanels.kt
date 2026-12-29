@@ -51,15 +51,16 @@ internal val VideoMode.summary: String
 internal fun CameraPanel(
     title: Int,
     dismiss: () -> Unit,
+    busy: Boolean = false,
     body: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onDismissRequest = dismiss) {
+    Dialog(onDismissRequest = { if (!busy) dismiss() }) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().padding(Space.md)) {
                 Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
                     .padding(vertical = Space.sm), verticalArrangement = Arrangement.spacedBy(Space.sm), content = body)
-                TextButton(onClick = dismiss, modifier = Modifier.align(Alignment.End)) {
+                TextButton(onClick = dismiss, enabled = !busy, modifier = Modifier.align(Alignment.End)) {
                     Text(stringResource(R.string.done))
                 }
             }

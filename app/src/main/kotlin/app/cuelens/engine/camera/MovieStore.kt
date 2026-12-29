@@ -17,6 +17,8 @@ import android.os.StatFs
 import android.provider.MediaStore
 import android.provider.MediaStore.Video.Media
 import app.cuelens.domain.VideoMode
+import app.cuelens.domain.FrameSize
+import app.cuelens.domain.Framing
 import app.cuelens.domain.TrackTiming
 import app.cuelens.domain.VideoSample
 import java.io.IOException
@@ -24,7 +26,18 @@ import java.util.UUID
 
 enum class Publication { Saved, BelowTarget, UnexpectedFormat, MissingAudio, Empty, Unverified, Pending }
 
-internal data class Recovery(val saved: Int = 0, val incomplete: List<Uri> = emptyList(), val failed: Boolean = false)
+data class Movie(
+    val uri: Uri,
+    val frame: Framing?,
+    val mime: String,
+    val durationUs: Long,
+    val bytes: Long,
+    val fps: Double?,
+    val audio: Boolean,
+    val orientationWarning: Boolean,
+)
+
+internal data class Recovery(val saved: Int = 0, val latest: Movie? = null, val incomplete: List<Uri> = emptyList(), val failed: Boolean = false)
 
 internal class MovieStore(private val resolver: ContentResolver) {
     private val collection = Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -83,6 +96,7 @@ internal class MovieStore(private val resolver: ContentResolver) {
 
     fun recover(owner: String, only: Uri? = null): Recovery {
         val rows = try { abandoned(owner, only) } catch (_: RuntimeException) { return Recovery(failed = true) }
+        var latest: Movie? = null
         var saved = 0
         var failed = false
         val incomplete = mutableListOf<Uri>()
@@ -91,10 +105,10 @@ internal class MovieStore(private val resolver: ContentResolver) {
                 Publication.Pending -> failed = true
                 Publication.Unverified -> incomplete += row.uri
                 Publication.Empty -> Unit
-                else -> saved++
+                else -> { saved++; latest = row.movie }
             }
         }
-        return Recovery(saved, incomplete, failed)
+        return Recovery(saved, latest, incomplete, failed)
     }
 
     // Called only on an explicit rescue action for a row discovered by recover().
@@ -134,6 +148,8 @@ internal class PendingMovie(
     val uri: Uri,
     private val release: () -> Unit,
 ) {
+    var movie: Movie? = null
+        private set
     var sample: VideoSample? = null
         private set
     var timingWarning = false
@@ -146,17 +162,17 @@ internal class PendingMovie(
         ?: throw IOException("MediaStore open")
 
     // Called once the writer has relinquished its descriptor. Never delete nonempty footage.
-    fun finish(mode: VideoMode?, audio: Boolean): Publication = try {
-        finalizeRow(mode, audio)
+    fun finish(mode: VideoMode?, audio: Boolean, expected: Framing? = null): Publication = try {
+        finalizeRow(mode, audio, expected)
     } finally {
         release()
     }
 
-    private fun finalizeRow(mode: VideoMode?, audio: Boolean): Publication {
+    private fun finalizeRow(mode: VideoMode?, audio: Boolean, expected: Framing?): Publication {
         val result = try {
             // API 29 can defer creation until the first writable open. "rw" never truncates.
             open().use { file ->
-                if (file.statSize == 0L) Publication.Empty else inspect(file, mode, audio)
+                if (file.statSize == 0L) Publication.Empty else inspect(file, mode, audio, expected)
             }
         } catch (_: IOException) {
             return Publication.Unverified
@@ -177,13 +193,15 @@ internal class PendingMovie(
         }
     }
 
-    private fun inspect(file: ParcelFileDescriptor, mode: VideoMode?, audio: Boolean): Publication {
+    private fun inspect(file: ParcelFileDescriptor, mode: VideoMode?, audio: Boolean, expected: Framing?): Publication {
         val reader = MediaExtractor()
         try {
             reader.setDataSource(file.fileDescriptor)
             var video: TrackTiming? = null
             var sound: TrackTiming? = null
             var matches = false
+            var frame: Framing? = null
+            var videoMime = ""
             for (index in 0 until reader.trackCount) {
                 val format = reader.getTrackFormat(index)
                 val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
@@ -197,6 +215,12 @@ internal class PendingMovie(
                         val width = format.getInteger(MediaFormat.KEY_WIDTH)
                         val height = format.getInteger(MediaFormat.KEY_HEIGHT)
                         video = timing
+                        videoMime = mime
+                        // MP4 tracks without a rotation entry have the identity transform.
+                        val degrees = format.getInteger(MediaFormat.KEY_ROTATION, 0)
+                        if (degrees in 0..270 && degrees % 90 == 0 && width > 0 && height > 0) {
+                            frame = Framing(FrameSize(width, height), degrees)
+                        }
                         matches = mode == null || (mime == mode.codec.mime && maxOf(width, height) == mode.width &&
                             minOf(width, height) == mode.height)
                         val count = frameCount(file)
@@ -209,6 +233,8 @@ internal class PendingMovie(
             }
             if (video == null) return Publication.Unverified
             if (mode == null && !canDecode(file)) return Publication.Unverified
+            movie = Movie(uri, frame, videoMime, video.durationUs, file.statSize, sample?.fps, sound != null,
+                frame == null || expected?.matches(frame) == false)
             timingWarning = sound?.let { video.differsFrom(it) } == true
             return when {
                 !matches -> Publication.UnexpectedFormat

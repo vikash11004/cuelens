@@ -15,6 +15,8 @@ import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.DynamicRange
+import androidx.camera.core.MirrorMode
+import androidx.camera.core.ViewPort
 import androidx.camera.core.Preview
 import androidx.camera.core.SessionConfig
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -72,15 +74,16 @@ internal class Streams(quality: Quality, codec: VideoCodec, bitrate: Int) {
             .setTargetAudioEncodingBitRate(VideoMode.AUDIO_BITRATE)
             .setTargetVideoEncodingBitRate(bitrate)
             .build(),
-    ).setDynamicRange(DynamicRange.SDR).build()
+    ).setDynamicRange(DynamicRange.SDR).setMirrorMode(MirrorMode.MIRROR_MODE_OFF).build()
 
     constructor(mode: VideoMode) : this(
         tiers.single { it.second == Size(mode.width, mode.height) }.first,
         mode.codec, mode.bitrate,
     )
 
-    fun session(rate: FrameRate? = null): SessionConfig =
+    fun session(rate: FrameRate? = null, viewport: ViewPort? = null): SessionConfig =
         SessionConfig.Builder(preview, video).apply {
+            if (viewport != null) setViewPort(viewport)
             if (rate != null) setFrameRateRange(Range(rate.min, rate.max))
         }.build()
 }

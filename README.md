@@ -1,6 +1,6 @@
 # CueLens for Android
 
-Version 0.1.1 includes [Phase 01 recording fixes and validation](docs/PHASE_01_HARDENING.md). Open Professional Camera to retry unfinished clips. If a video cannot be decoded, you can save the raw bytes locally for possible repair.
+Version 0.2.0 includes [Phase 02 orientation and original-quality export](docs/PHASE_02_REPORT.md). Turn the device before recording and check the displayed aspect ratio. Tap Stop once to save to the gallery. Use **Last take · Export** to inspect, play, share or save an additional byte-for-byte copy. Open Professional Camera to retry unfinished clips. If a video cannot be decoded, you can save the raw bytes locally for possible repair.
 
 Phase 01 adds offline video capture under **Professional Camera**. Allow camera access there, use the quality row to choose a checked recording mode and countdown, then choose microphone or silent video. The red button starts a take and the square stops it. Wait for the save result before leaving. Published MP4 files are in **Movies/CueLens**. Open the information icon to inspect both cameras and encoders.
 

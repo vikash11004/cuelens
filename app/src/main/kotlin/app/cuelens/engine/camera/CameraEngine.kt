@@ -19,7 +19,12 @@ import app.cuelens.domain.Stage
 import app.cuelens.domain.VideoMode
 import app.cuelens.domain.VideoPolicy
 import app.cuelens.domain.cameraRotation
+import app.cuelens.domain.FrameSize
+import app.cuelens.domain.Framing
+import app.cuelens.domain.recordingTarget
 import app.cuelens.domain.fitsPreview
+import androidx.camera.core.ViewPort
+import android.util.Rational
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,6 +44,8 @@ data class CameraUi(
     val maxZoom: Float = 1f,
     val rejected: Set<VideoMode> = emptySet(),
     val framingDiffers: Boolean = false,
+    val previewFrame: FrameSize? = null,
+    val output: Framing? = null,
     val rotationDiffers: Boolean = false,
 )
 
@@ -69,6 +76,7 @@ internal class CameraEngine(
     init {
         scope.launch {
             writer.state.collect { take ->
+                if (take.stage == Stage.Idle) updateVideoRotation()
                 if (take.stage == Stage.Idle && ui.mode in take.slow && ui.automatic) {
                     // Preserve the visible selection. Never silently switch format between takes.
                     ui = ui.copy(automatic = false)
@@ -153,31 +161,40 @@ internal class CameraEngine(
             else listOf(requested)
         for (mode in candidates) {
             if (mode in ui.rejected) continue
-            try {
-                val pair = Streams(mode)
-                pair.preview.targetRotation = rotation
-                pair.video.targetRotation = rotation
-                val config = pair.session(mode.rate)
-                require(info.isSessionConfigSupported(config))
-                pair.preview.setSurfaceProvider(view.surfaceProvider)
-                session = config
-                val bound = service.bindToLifecycle(owner, info.cameraSelector, config)
-                val size = checkNotNull(pair.video.resolutionInfo).resolution
-                require(maxOf(size.width, size.height) == mode.width && minOf(size.width, size.height) == mode.height)
-                streams = pair
-                preview = pair.preview
-                val previewSize = pair.preview.resolutionInfo?.cropRect
-                val ratio = previewSize?.let { maxOf(it.width(), it.height()).toFloat() / minOf(it.width(), it.height()) }
-                ui = ui.copy(mode = mode,
-                    framingDiffers = ratio == null || kotlin.math.abs(ratio - mode.width.toFloat() / mode.height) > 0.015f,
-                    rotationDiffers = (physicalRotation ?: rotation) != rotation,
-                    issue = if (requested == null && mode != candidates.first()) CameraIssue.Fallback else null)
-                observe(bound)
-                return
-            } catch (_: RuntimeException) {
-                unbind()
-                ui = ui.copy(rejected = ui.rejected + mode, issue = CameraIssue.Configuration)
+            // A shared viewport must never cost video pixels. Retry without it on devices
+            // whose secondary stream constrains the common sensor region.
+            val frame = FrameSize(mode.width, mode.height).rotated(info.sensorRotationDegrees)
+            val viewport = ViewPort.Builder(Rational(frame.width, frame.height), android.view.Surface.ROTATION_0)
+                .setScaleType(ViewPort.FILL_CENTER).build()
+            for (crop in listOf(viewport, null)) {
+                try {
+                    val pair = Streams(mode)
+                    pair.preview.targetRotation = rotation
+                    pair.video.targetRotation = recordingTarget(rotation, physicalRotation, null)
+                    val config = pair.session(mode.rate, crop)
+                    require(info.isSessionConfigSupported(config))
+                    pair.preview.setSurfaceProvider(view.surfaceProvider)
+                    session = config
+                    val bound = service.bindToLifecycle(owner, info.cameraSelector, config)
+                    val video = checkNotNull(pair.video.resolutionInfo)
+                    val size = video.resolution
+                    require(maxOf(size.width, size.height) == mode.width && minOf(size.width, size.height) == mode.height)
+                    require(video.cropRect.width() == size.width && video.cropRect.height() == size.height)
+                    val rect = pair.preview.resolutionInfo?.cropRect
+                    val differs = rect == null || FrameSize(rect.width(), rect.height())
+                        .centerCrop(FrameSize(size.width, size.height)).trimsEdges()
+                    streams = pair
+                    preview = pair.preview
+                    ui = ui.copy(mode = mode, framingDiffers = crop == null || differs,
+                        issue = if (requested == null && mode != candidates.first()) CameraIssue.Fallback else null)
+                    observe(bound)
+                    updateVideoRotation()
+                    return
+                } catch (_: RuntimeException) {
+                    unbind()
+                }
             }
+            ui = ui.copy(rejected = ui.rejected + mode, issue = CameraIssue.Configuration)
         }
         // Keep a real preview on cameras with no validated recording session.
         try {
@@ -217,11 +234,18 @@ internal class CameraEngine(
     }
 
     private fun updateVideoRotation() {
-        if (writer.state.value.stage != Stage.Idle) return
-        val target = physicalRotation ?: rotation
+        val info = camera?.cameraInfo ?: return
         val video = streams?.video ?: return
+        val locked = video.targetRotation.takeUnless { writer.state.value.stage == Stage.Idle }
+        val target = recordingTarget(rotation, physicalRotation, locked)
         if (video.targetRotation != target) video.targetRotation = target
-        if (ui.rotationDiffers != (target != rotation)) ui = ui.copy(rotationDiffers = target != rotation)
+        val size = video.resolutionInfo?.resolution ?: return
+        val buffer = FrameSize(size.width, size.height)
+        ui = ui.copy(
+            previewFrame = buffer.rotated(info.getSensorRotationDegrees(rotation)),
+            output = if (locked != null) ui.output else Framing(buffer, info.getSensorRotationDegrees(target)),
+            rotationDiffers = target != rotation,
+        )
     }
 
     fun record(audio: Boolean, seconds: Int) {
@@ -233,17 +257,18 @@ internal class CameraEngine(
             return
         }
         updateVideoRotation()
-        writer.record(video, mode, audio, seconds)
+        writer.record(video, mode, audio, seconds, ui.output ?: return)
     }
 
     fun focus(x: Float, y: Float) {
         val current = camera ?: return
         if (!ui.streaming || ui.lens?.canFocus != true) return
-        val info = preview?.resolutionInfo ?: return
-        val rect = info.cropRect
-        val aspect = if (info.rotationDegrees % 180 == 0) rect.width().toFloat() / rect.height()
-            else rect.height().toFloat() / rect.width()
-        if (!fitsPreview(x, y, view.width, view.height, aspect)) return
+        if (x !in 0f..view.width.toFloat() || y !in 0f..view.height.toFloat()) return
+        if (ui.previewFrame == null) {
+            val info = preview?.resolutionInfo ?: return
+            val aspect = FrameSize(info.cropRect.width(), info.cropRect.height()).rotated(info.rotationDegrees).aspect
+            if (!fitsPreview(x, y, view.width, view.height, aspect)) return
+        }
         val serial = ++focusRequest
         val point = view.meteringPointFactory.createPoint(x, y)
         val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)

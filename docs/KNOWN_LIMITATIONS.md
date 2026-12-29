@@ -1,4 +1,11 @@
-# Known limitations · Phase 01
+# Known limitations · Phase 02
+
+## Orientation and export · 0.2.0
+
+- The [device matrix](DEVICE_TEST_MATRIX.md) has no physical sign-off. Android 17 emulation showed variable frame rates and some audio boundary discrepancies. Google Photos on that emulator failed playback of both CameraX files and a separately generated H.264/AAC control. Android 10 Gallery played all four final clips and FFmpeg decoded them. Real gallery, player, share receiver and microphone checks remain necessary.
+- HD and higher use the full native 16:9 stream with its playback transform. Some players ignore MP4 rotation. SD retains the actual sensor stream ratio. In a mismatched window, margins outside the viewfinder or player content do not form part of the file. If a common sensor viewport would cost recording pixels the app warns about possible differences at the preview edges.
+- The front preview can be mirrored independently. Files are always unmirrored. The lock preserves one orientation from shutter through finalization. Turning the phone changes how the scene appears inside the locked frame. No horizon correction is applied. The API 29 front landscape test pattern looked inverted relative to the rear despite matching the requested 180° transform. Physical upright text verification is pending.
+- Last take is scoped to the current camera screen. Originals remain in Movies/CueLens. A second gallery copy needs equivalent storage plus a reserve. Interrupted copies may stay pending until Android expires them after process death. A receiving app may recompress a shared video. Background jobs, custom crop, format conversion and editable exports remain outside Phase 02.
 
 ## Recording · 0.1.1
 
@@ -10,7 +17,7 @@ See [Phase 01 follow-up](PHASE_01_HARDENING.md) and [physical testing](TESTING.m
 - **Audio.** The app checks Android mute, CameraX audio state, sustained zero amplitude and track boundaries. Quiet surroundings can also trigger a warning. Playback and a physical clap test remain necessary to verify lip sync and drift.
 - **Interruption.** Recording is foreground only. Opening Professional Camera retries eligible pending rows, including after process loss. Android can expire pending files before recovery runs. An MP4 missing its index may be impossible to decode. Saving a raw copy in Downloads preserves bytes for possible repair and requires extra space. The original stays pending and may be offered again. Published movies and chosen raw copies are shared local media outside the encrypted script database.
 - **Orientation and framing.** Sensor orientation at the start of a take overrides a locked display when available. The display is the fallback. Vendor crop differences, natural tablet orientation, separating folds and physical rotation still require checks. Preview aspect mismatches produce a warning.
-- Teleprompting, script editing, in-app media browsing, pairing, transfers and export belong to later phases.
+- Teleprompting, script editing, in-app media browsing, pairing and transfers belong to later phases.
 
 ## Foundation history
 

@@ -1,5 +1,14 @@
 # CueLens decisions
 
+## Phase 02
+
+| Decision | Reason and consequence |
+| --- | --- |
+| Use CameraX sensor correction and lock the video target | [CameraInfo](https://developer.android.com/reference/androidx/camera/core/CameraInfo) accounts for the lens facing and sensor mounting. [VideoCapture](https://developer.android.com/reference/androidx/camera/video/VideoCapture) can combine a container rotation and physical rotation. Inspect encoded geometry and presentation geometry separately. |
+| Prefer the full video frame | A shared [ViewPort](https://developer.android.com/reference/androidx/camera/core/ViewPort) aligns center crops. If sharing would reduce the encoder frame, keep the original dimensions and flag possible preview drift. The display shape never determines the stored frame. |
+| Publish directly and copy only on request | MediaStore already contains the muxed original. Stop publishes it once. A separate user-requested gallery copy preserves all bytes. The [Android Sharesheet](https://developer.android.com/training/sharing/send) receives temporary read access to the original. |
+| No destructive transforms | Metadata rotation can be remuxed without changing compressed frames. Baking a rotation or crop into pixels, changing resolution or converting codecs normally requires decoding and re-encoding. Those operations are unavailable here. Any future conversion should disclose the quality impact, retain the original, use the source frame rate and color characteristics, avoid upscaling, and encode once at the highest validated practical quality. |
+
 ## Phase 01
 
 | Decision | Reason and consequence |

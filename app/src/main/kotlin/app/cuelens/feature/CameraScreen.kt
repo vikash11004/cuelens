@@ -23,8 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -48,7 +51,7 @@ import app.cuelens.engine.camera.*
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private enum class Panel { Audio, Quality, Diagnostics }
+private enum class Panel { Audio, Quality, Diagnostics, Movie }
 
 @Composable
 fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
@@ -78,17 +81,24 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
     val preview = remember(context) {
         PreviewView(context).apply {
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-            scaleType = PreviewView.ScaleType.FIT_CENTER
         }
     }
     val engine = remember(owner, preview) { CameraEngine(context.applicationContext, owner, preview) }
+    // A configuration change and a DisplayListener update can arrive in either order.
+    // Re-read after layout as well, including when a pane moves to another display.
+    val host = LocalView.current
+    LaunchedEffect(engine, host, LocalConfiguration.current.orientation) {
+        withFrameNanos { host.display?.let { engine.rotate(it.rotation) } }
+    }
     DisposableEffect(engine) {
         val manager = checkNotNull(context.getSystemService(DisplayManager::class.java))
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                preview.display?.takeIf { it.displayId == displayId }?.let { engine.rotate(it.rotation) }
+                if (preview.display?.displayId == displayId) {
+                    manager.getDisplay(displayId)?.let { engine.rotate(it.rotation) }
+                }
             }
         }
         manager.registerDisplayListener(listener, null)
@@ -102,7 +112,7 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
             override fun onOrientationChanged(degrees: Int) = engine.orientation(degrees)
         }
         if (orientation.canDetectOrientation()) orientation.enable()
-        preview.display?.let { engine.rotate(it.rotation) }
+        host.display?.let { engine.rotate(it.rotation) }
         engine.resume()
         onPauseOrDispose {
             orientation.disable()
@@ -112,6 +122,7 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
     val ui by engine.state.collectAsStateWithLifecycle()
     val take by engine.writer.state.collectAsStateWithLifecycle()
     val idle = take.stage == Stage.Idle
+    var mirror by rememberSaveable { mutableStateOf(true) }
     var seconds by rememberSaveable { mutableIntStateOf(0) }
     var audio by rememberSaveable { mutableStateOf(true) }
     var panel by remember { mutableStateOf<Panel?>(null) }
@@ -154,7 +165,11 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                                 time / 3600, time / 60 % 60, time % 60)
                             else -> stringResource(R.string.camera)
                         }
-                        Text(title, Modifier.weight(1f), textAlign = TextAlign.Center,
+                        if (idle && take.movie != null) {
+                            TextButton(onClick = { panel = Panel.Movie }, modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.last_movie))
+                            }
+                        } else Text(title, Modifier.weight(1f), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (take.stage == Stage.Recording) MaterialTheme.colorScheme.primary else Color.White)
                         IconButton(onClick = { panel = Panel.Diagnostics }, enabled = idle) {
@@ -162,11 +177,11 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                         }
                     }
                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val wide = maxWidth >= 540.dp && maxWidth > maxHeight
-                        val rail = if (wide) 264.dp else 0.dp
+                        val wide = maxWidth >= 460.dp && maxWidth > maxHeight
+                        val rail = if (wide) minOf(264.dp, maxWidth * .45f) else 0.dp
                         val footer = if (wide) 0.dp else minOf(184.dp, maxHeight * 0.52f)
                         Box(Modifier.fillMaxSize().padding(end = rail, bottom = footer).background(Color.Black)) {
-                            Viewfinder(engine, preview, ui, take, sound)
+                            Viewfinder(engine, preview, ui, take, sound, mirror)
                         }
                         val controls = if (wide) Modifier.width(rail).fillMaxHeight().align(Alignment.CenterEnd)
                             else Modifier.height(footer).fillMaxWidth().align(Alignment.BottomCenter)
@@ -201,7 +216,9 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                                         if (lenses.size > 1) " ↻" else "")
                                 }
                             }
-                            val config = ui.mode?.summary ?: stringResource(R.string.video_options)
+                            val config = ui.mode?.let { mode ->
+                                "${ui.output?.display?.ratio.orEmpty()}  ·  ${mode.summary}"
+                            } ?: stringResource(R.string.video_options)
                             TextButton(onClick = { panel = Panel.Quality }, enabled = idle && ui.lens != null,
                                 modifier = Modifier.semantics { contentDescription = optionsLabel }) {
                                 Text("$config  ·  " + stringResource(R.string.seconds, seconds), textAlign = TextAlign.Center)
@@ -222,7 +239,20 @@ fun CameraScreen(permissions: Permissions, posture: Posture, back: () -> Unit) {
                 Grant(mic, R.string.grant_audio)
                 TextButton(onClick = { audio = false; close() }) { Text(stringResource(R.string.silent)) }
             }
+            Panel.Movie -> take.movie?.let { MoviePanel(it, close) }
             Panel.Quality -> CameraPanel(R.string.video_options, close) {
+                ui.output?.display?.let {
+                    Text("$it  ·  ${it.ratio}", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.turn_device), style = MaterialTheme.typography.bodyMedium)
+                }
+                if (ui.lens?.front == true) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mirror_preview), Modifier.weight(1f))
+                        Switch(checked = mirror, onCheckedChange = { mirror = it })
+                    }
+                    Text(stringResource(R.string.unmirrored), style = MaterialTheme.typography.bodyMedium)
+                }
+                HorizontalDivider()
                 Options(ui, take.slow, seconds, { seconds = it }) { mode ->
                     ui.lens?.let { engine.select(it, mode) }
                     close()
@@ -261,33 +291,38 @@ private fun Shutter(stage: Stage, ready: Boolean, click: () -> Unit) {
 }
 
 @Composable
-private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: CameraUi, take: TakeState, sound: Boolean) {
+private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: CameraUi, take: TakeState, sound: Boolean, mirror: Boolean) {
     var point by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(point) { delay(1200); point = null }
     val previewLabel = stringResource(R.string.preview)
     val focusLabel = stringResource(R.string.tap_focus)
     val zoomLabel = stringResource(R.string.zoom)
-    AndroidView(factory = { view }, modifier = Modifier.fillMaxSize().semantics {
-        contentDescription = previewLabel
-    }, update = {
-        it.keepScreenOn = take.stage != Stage.Idle
-        it.display?.let { screen -> engine.rotate(screen.rotation) }
-    })
-    if (ui.lens?.canFocus == true && ui.streaming) {
-        Box(Modifier.fillMaxSize().pointerInput(engine) {
-            detectTapGestures { tap ->
-                point = tap
-                engine.focus(tap.x, tap.y)
-            }
-        }.semantics {
-            onClick(focusLabel) {
-                engine.focus(view.width / 2f, view.height / 2f)
-                true
-            }
+    val flip = ui.lens?.front == true && !mirror
+    val frame = ui.previewFrame?.let { Modifier.aspectRatio(it.aspect) } ?: Modifier.fillMaxSize()
+    Box(Modifier.align(Alignment.Center).then(frame).clip(androidx.compose.ui.graphics.RectangleShape)) {
+        AndroidView(factory = { view }, modifier = Modifier.fillMaxSize()
+            .graphicsLayer { scaleX = if (flip) -1f else 1f }
+            .semantics { contentDescription = previewLabel }, update = {
+            val scale = if (ui.previewFrame == null) PreviewView.ScaleType.FIT_CENTER else PreviewView.ScaleType.FILL_CENTER
+            if (it.scaleType != scale) it.scaleType = scale
+            it.keepScreenOn = take.stage != Stage.Idle
         })
-        point?.let { p ->
-            Box(Modifier.offset { IntOffset(p.x.toInt() - 22.dp.roundToPx(), p.y.toInt() - 22.dp.roundToPx()) }
-                .size(44.dp).border(2.dp, Color.White, CircleShape))
+        if (ui.lens?.canFocus == true && ui.streaming) {
+            Box(Modifier.fillMaxSize().pointerInput(engine, flip) {
+                detectTapGestures { tap ->
+                    point = tap
+                    engine.focus(if (flip) view.width - tap.x else tap.x, tap.y)
+                }
+            }.semantics {
+                onClick(focusLabel) {
+                    engine.focus(view.width / 2f, view.height / 2f)
+                    true
+                }
+            })
+            point?.let { p ->
+                Box(Modifier.offset { IntOffset(p.x.toInt() - 22.dp.roundToPx(), p.y.toInt() - 22.dp.roundToPx()) }
+                    .size(44.dp).border(2.dp, Color.White, CircleShape))
+            }
         }
     }
     if (ui.streaming && ui.maxZoom > ui.minZoom) {
@@ -304,6 +339,7 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
             })
         }
     }
+    if (take.stage == Stage.Finalizing) LinearProgressIndicator(Modifier.align(Alignment.Center))
     if (take.stage == Stage.Countdown && take.secondsLeft > 0) {
         Text(take.secondsLeft.toString(), Modifier.align(Alignment.Center)
             .background(Color.Black.copy(alpha = .65f), CircleShape).padding(Space.lg),
@@ -327,6 +363,7 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
         R.string.audio_quiet.takeIf { take.quiet && !take.muted },
         R.string.track_timing.takeIf { take.timingWarning },
         take.publication?.message,
+        R.string.orientation_warning.takeIf { take.movie?.orientationWarning == true && take.stage == Stage.Idle },
         R.string.history_failed.takeIf { take.historyFailed },
         R.string.preview_crop.takeIf { ui.framingDiffers },
         R.string.rotate_capture.takeIf { ui.rotationDiffers && take.stage == Stage.Idle },

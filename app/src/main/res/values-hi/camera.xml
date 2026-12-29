@@ -81,4 +81,21 @@
     <string name="encoder_note">हर कोडेक का एन्कोडर Android चुनता है। अन्य इंस्टॉल किए गए एन्कोडर शायद उपलब्ध न हों।</string>
     <string name="no_auto">कोई सुझाया मोड नहीं है। जाँचा गया विकल्प खुद चुनें।</string>
     <string name="rotate_capture">स्क्रीन रोटेशन लॉक होने पर भी वीडियो डिवाइस की दिशा में रिकॉर्ड होगा।</string>
+    <string name="last_movie">पिछला वीडियो · निर्यात</string>
+    <string name="turn_device">फ़्रेम चुनने के लिए डिवाइस घुमाएँ। रिकॉर्ड पर टैप करते ही दिशा लॉक हो जाएगी।</string>
+    <string name="mirror_preview">सामने का प्रीव्यू आईने जैसा दिखाएँ</string>
+    <string name="unmirrored">वीडियो बिना उलटे सहेजे जाते हैं।</string>
+    <string name="orientation_warning">दिशा की पुष्टि नहीं हुई। शेयर करने से पहले वीडियो चलाकर देखें।</string>
+    <string name="stored_frame">एन्कोड किया गया %1$s · घुमाव %2$d°</string>
+    <string name="frame_rate">%1$.2f fps</string>
+    <string name="duration">%1$.2f सेकंड</string>
+    <string name="share_video">शेयर करें</string>
+    <string name="open_video">चलाएँ</string>
+    <string name="open_failed">जाँचें कि मूल वीडियो मौजूद है और सही ऐप इंस्टॉल है।</string>
+    <string name="gallery_copy">गैलरी में कॉपी सहेजें</string>
+    <string name="copy_details">मूल गुणवत्ता में दूसरी कॉपी सहेजें। इसके लिए उतनी ही जगह और लगेगी।</string>
+    <string name="copy_saved">कॉपी Movies/CueLens/Exports में सहेजी गई</string>
+    <string name="copy_space">कॉपी के लिए जगह खाली करके फिर कोशिश करें।</string>
+    <string name="copy_failed">कॉपी सहेज नहीं सके। मूल वीडियो और खाली जगह जाँचकर फिर कोशिश करें।</string>
+    <string name="copy_cancelled">कॉपी रद्द कर दी गई।</string>
 </resources>

@@ -81,4 +81,21 @@
     <string name="encoder_note">Android selects the encoder for each codec. Installed alternatives may be unavailable to the recorder.</string>
     <string name="no_auto">No recommended mode. Choose a checked option to try it manually.</string>
     <string name="rotate_capture">Video orientation follows the device even when display rotation is locked.</string>
+    <string name="last_movie">Last take · Export</string>
+    <string name="turn_device">Turn the device to frame your shot. Orientation locks when you tap Record.</string>
+    <string name="mirror_preview">Mirror front preview</string>
+    <string name="unmirrored">Saved videos always show text the right way round.</string>
+    <string name="orientation_warning">Couldn’t confirm the expected orientation. Check playback before sharing.</string>
+    <string name="stored_frame">Encoded %1$s · Rotation %2$d°</string>
+    <string name="frame_rate">%1$.2f fps</string>
+    <string name="duration">%1$.2f s</string>
+    <string name="share_video">Share</string>
+    <string name="open_video">Play</string>
+    <string name="open_failed">Check that the original is available and a compatible app is installed.</string>
+    <string name="gallery_copy">Save gallery copy</string>
+    <string name="copy_details">Save a second copy at original quality. Uses the same amount of storage.</string>
+    <string name="copy_saved">Copy saved in Movies/CueLens/Exports</string>
+    <string name="copy_space">Free up space for another copy and try again.</string>
+    <string name="copy_failed">Couldn’t save the copy. Check the original and free space, then retry.</string>
+    <string name="copy_cancelled">Copy cancelled.</string>
 </resources>

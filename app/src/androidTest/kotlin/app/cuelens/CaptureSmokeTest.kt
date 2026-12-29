@@ -1,6 +1,12 @@
 package app.cuelens
 
 import android.Manifest
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import java.io.File
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.media.MediaExtractor
@@ -29,15 +35,36 @@ class CaptureSmokeTest {
             assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(permission))
         }
         val collection = Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        fun published(): Set<Long> = buildSet {
+        val args = InstrumentationRegistry.getArguments()
+        val synthetic = args.getString("synthetic") == "yes"
+        fun published(path: String = "Movies/CueLens/"): Set<Long> = buildSet {
             val query = context.contentResolver.query(collection, arrayOf(Media._ID),
                 "${Media.RELATIVE_PATH} = ? AND ${Media.OWNER_PACKAGE_NAME} = ? AND ${Media.IS_PENDING} = 0",
-                arrayOf("Movies/CueLens/", context.packageName), null)
+                arrayOf(path, context.packageName), null)
             checkNotNull(query).use { while (it.moveToNext()) add(it.getLong(0)) }
         }
         val before = published()
-        ui.onNodeWithText(context.getString(R.string.camera)).performScrollTo().performClick()
+        val exportPath = "Movies/CueLens/Exports/"
+        val existingCopies = published(exportPath)
+        val camera = hasText(context.getString(R.string.camera))
+        ui.waitUntil(15_000) { ui.onAllNodes(camera).fetchSemanticsNodes().isNotEmpty() }
+        ui.onNode(camera).performScrollTo().performClick()
         val record = hasContentDescription(context.getString(R.string.start_video)) and isEnabled()
+        val options = hasContentDescription(context.getString(R.string.video_options)) and isEnabled()
+        ui.waitUntil(60_000) { ui.onAllNodes(options).fetchSemanticsNodes().isNotEmpty() }
+        if (args.getString("front") == "yes") {
+            ui.onNodeWithContentDescription(context.getString(R.string.switch_lens)).performClick()
+            ui.onNodeWithText(context.getString(R.string.front), substring = true).assertExists()
+        }
+        if (synthetic) {
+            ui.onNode(options).performScrollTo().performClick()
+            ui.onAllNodes(hasText("720p", substring = true) and hasClickAction()).onLast()
+                .performScrollTo().performClick()
+            ui.runOnUiThread {
+                val overlay = View(ui.activity).apply { setBackgroundColor(Color.MAGENTA) }
+                ui.activity.addContentView(overlay, FrameLayout.LayoutParams(160, 160, Gravity.CENTER))
+            }
+        }
         ui.waitUntil(60_000) { ui.onAllNodes(record).fetchSemanticsNodes().isNotEmpty() }
         ui.onNodeWithText(context.getString(R.string.mic_on)).assertIsDisplayed()
         ui.onNode(record).performClick()
@@ -45,9 +72,31 @@ class CaptureSmokeTest {
             ui.onAllNodes(hasText("00:00:0", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         // Real media time is independent of the virtual Compose clock.
-        android.os.SystemClock.sleep(5_000)
-        ui.onNodeWithContentDescription(context.getString(R.string.stop_video)).performClick()
-        ui.waitUntil(30_000) { (published() - before).isNotEmpty() }
+        val rotate = args.getString("rotateDuring") == "yes"
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        try {
+            android.os.SystemClock.sleep(2_000)
+            if (rotate) {
+                val display = ui.activity.window.decorView.display
+                val initial = display.rotation
+                assertTrue(automation.setRotation((initial + 1) % 4))
+                ui.waitUntil(10_000) { display.rotation != initial }
+                if (synthetic) {
+                    // The emulated phone has a portrait natural orientation.
+                    ui.waitUntil(15_000) {
+                        val bounds = ui.onNodeWithContentDescription(context.getString(R.string.preview))
+                            .fetchSemanticsNode().boundsInRoot
+                        val aspect = if (display.rotation % 2 == 0) 9f / 16 else 16f / 9
+                        kotlin.math.abs(bounds.width / bounds.height - aspect) < .01f
+                    }
+                }
+            }
+            android.os.SystemClock.sleep(3_000)
+            ui.onNodeWithContentDescription(context.getString(R.string.stop_video)).performClick()
+            ui.waitUntil(30_000) { (published() - before).isNotEmpty() }
+        } finally {
+            if (rotate) automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+        }
         val uri = ContentUris.withAppendedId(collection, (published() - before).single())
         val reader = MediaExtractor()
         try {
@@ -72,8 +121,54 @@ class CaptureSmokeTest {
             val frame = checkNotNull(metadata.getFrameAtTime(0))
             assertTrue(frame.width > 0 && frame.height > 0)
             frame.recycle()
+            if (synthetic) {
+                val duration = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+                val ratio = args.getString("ratio")
+                for (part in 1..3) {
+                    val sample = checkNotNull(metadata.getFrameAtTime(duration * 1000 * part / 4,
+                        MediaMetadataRetriever.OPTION_CLOSEST))
+                    if (ratio != null) assertEquals(ratio, app.cuelens.domain.FrameSize(sample.width, sample.height).ratio)
+                    var magenta = 0
+                    for (y in 0 until sample.height step 4) for (x in 0 until sample.width step 4) {
+                        val pixel = sample.getPixel(x, y)
+                        if (Color.red(pixel) > 200 && Color.blue(pixel) > 200 && Color.green(pixel) < 60) magenta++
+                    }
+                    assertTrue("UI marker found in decoded video", magenta < 100)
+                    if (part == 2) File(context.cacheDir, "synthetic.jpg").outputStream().use {
+                        assertTrue(sample.compress(Bitmap.CompressFormat.JPEG, 90, it))
+                    }
+                    sample.recycle()
+                }
+            }
         } finally {
             metadata.release()
+        }
+        ui.waitUntil(30_000) {
+            ui.onAllNodesWithText(context.getString(R.string.last_movie)).fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText(context.getString(R.string.last_movie)).performClick()
+        ui.onNodeWithText(context.getString(R.string.orientation_warning)).assertDoesNotExist()
+        ui.onNodeWithText(context.getString(R.string.gallery_copy)).performScrollTo().performClick()
+        ui.waitUntil(30_000) {
+            ui.onAllNodesWithText(context.getString(R.string.copy_saved)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val copy = ContentUris.withAppendedId(collection, (published(exportPath) - existingCopies).single())
+        try {
+            fun digest(video: android.net.Uri): ByteArray {
+                val hash = java.security.MessageDigest.getInstance("SHA-256")
+                checkNotNull(context.contentResolver.openInputStream(video)).use {
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = it.read(buffer)
+                        if (n < 0) break
+                        hash.update(buffer, 0, n)
+                    }
+                }
+                return hash.digest()
+            }
+            assertArrayEquals(digest(uri), digest(copy))
+        } finally {
+            context.contentResolver.delete(copy, null, null)
         }
         // Emulate loss of process state after muxing. Keep the real take intact.
         val resolver = context.contentResolver

@@ -1,5 +1,24 @@
 # Device test matrix
 
+## Phase 02 · 0.2.0
+
+Use the [Phase 02 procedure](TESTING.md#phase-02-orientation-and-export) and [evidence report](PHASE_02_REPORT.md). Each physical cell below is a separate acceptance run. No physical device was available.
+
+| Lens | Start | Expected playback for HD and above | Physical phone | Landscape-natural tablet or foldable | API 37 synthetic capture |
+| --- | --- | --- | --- | --- | --- |
+| Rear | Upright portrait | 9:16, readable chart | Pending | Pending | 720 × 1280, 90°, passed |
+| Rear | Landscape | 16:9, level chart | Pending | Pending | 1280 × 720, 0°, passed |
+| Front | Upright portrait | 9:16, readable with either preview setting | Pending | Pending | 720 × 1280, 270°, passed |
+| Front | Landscape | 16:9, readable with either preview setting | Pending | Pending | 1280 × 720, 0°, passed |
+
+For each physical cell include the reverse orientation, auto-rotate on and off, mid-take rotation, countdown, focus, zoom and both preview mirror settings where applicable. Compare corner markers, circle shape, text direction, UI exclusion, MP4 rotation, coded and displayed sizes, SHA-256 equality, gallery playback, second-player playback and Android sharing. Check SD at its actual ratio. Exercise each available AVC and HEVC profile from 720p through 4K. Record model, Android build, posture, lens, selected mode and measured result. Mark unavailable configurations separately from failures.
+
+The API 37 column covers output geometry, mid-take display rotation, preview bounds and original-copy equality. The emulated Google Photos playback failure also affected an independent control MP4. Sensor calibration, text direction, optical framing and playback on real hardware remain open.
+
+Both API 29 and API 37 passed 19 regular instrumentation tests. Android 10 AOSP Gallery played each of the four API 37 files with correct orientation despite a null MediaStore orientation column. The minimum-SDK capture and gallery-copy test passed after the emulator registered both cameras. Some frames dropped during emulated playback.
+
+The four additional API 29 rotation runs passed the ratio, lock, preview bounds, marker and copy checks. The front landscape MP4 used a 180° matrix matching CameraX. Its synthetic scene appeared inverted relative to the rear scene. Confirm upright text on physical cameras.
+
 ## Phase 01 follow-up · 0.1.1
 
 See [recording evidence](PHASE_01_HARDENING.md) and [manual checks](TESTING.md#phase-01-recovery-and-guard-checks).

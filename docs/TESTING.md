@@ -100,6 +100,33 @@ ffmpeg -v error -i .\take.mp4 -f null -
 4. Test Android microphone mute and a quiet scene separately. Confirm the mute warning before capture and a silence warning after three seconds without a signal. Verify that a returning signal clears the live silence indicator. Confirm an audio interruption never discards a playable video.
 5. On an emulator only, use `adb shell dumpsys battery unplug` and `adb shell dumpsys battery set level 9` for the warning. Change the level to 2 during a test take and check finalization. Always restore with `adb shell dumpsys battery reset`. Repeat on a charged device to confirm recovery.
 
+## Phase 02 orientation and export
+
+Use the [physical device matrix](DEVICE_TEST_MATRIX.md) and the build and install steps in the README. Test only nonprivate scenes and use an offline player. Keep original files intact.
+
+1. Set a camera on a support facing a level, asymmetrical chart with text, a circle and distinct corner markers. Open Professional Camera. Select each available HD or higher profile in turn. Rotate upright, upside down, left and right. Check the ratio label, focus near both edges and zoom. Test auto-rotate enabled and locked. The viewfinder should show the video boundaries, even on a tall phone, tablet or fold. No focus response is expected in the margins.
+2. With the front lens, open Recording options and toggle **Mirror front preview**. Confirm the preview and focus target flip together. Record both ways. The saved chart should remain readable in both takes. Repeat with the rear lens. Compare the four edges at the same zoom and position. Investigate any crop warning.
+3. Record at least 15 seconds per cell. Rotate halfway through a take, during countdown and immediately before the next take. The interface should adapt, Stop should remain accessible, and the entire file should keep the shutter orientation. Physical rotation changes the scene within that fixed frame. Replay from start to finish. Check for clipped edges, distortion, inserted bars, focus or zoom UI, timer, status and navigation bars. Repeat with silent video and with AAC.
+4. Tap Stop once. Confirm the saving indicator and a single gallery entry in Movies/CueLens. Open **Last take · Export** and compare presentation and coded sizes, rotation, duration, codec, audio, measured fps and file size against inspection on a computer. Open **Play**, the device gallery and a second independent player. Check both the original and copy. Confirm **Share** opens Android’s chooser. Cancel without sending, or use a locally controlled test receiver and verify read access only.
+5. Tap **Save gallery copy** once. Verify progress for a large take. Confirm one separate MP4 in Movies/CueLens/Exports. Copy the files to a test folder and run `Get-FileHash -Algorithm SHA256 .\original.mp4, .\copy.mp4`. Hashes must match. On another large take, cancel before completion. Check no partial gallery item appears and retry. On an isolated volume with insufficient free space confirm the error and preserve the original.
+6. With a recent FFmpeg build, run `ffmpeg -v error -xerror -i .\original.mp4 -map 0 -fps_mode:v passthrough -enc_time_base:v demux -f null -`. This preserves variable-rate timestamp precision for the decode check. Inspect the display matrix with ffprobe as above. A 1280 × 720 track with 90° or 270° rotation presents as 720 × 1280. A player may put margins around a mismatched screen.
+
+### Synthetic recording regression
+
+Use a disposable API 37 portrait-natural emulator with both cameras emulated, host audio disabled, a checked 720p AVC mode and the APKs from the opt-in section installed. Run only on that emulator. The test records real MP4 files from synthetic inputs, exercises the save-copy button, compares SHA-256, removes the extra copy and leaves the original. It places a magenta square over the UI, checks three decoded samples for the marker and checks preview bounds after rotating the display. A midpoint JPEG is written to the test app cache only in synthetic mode.
+
+```powershell
+adb shell pm grant app.cuelens android.permission.CAMERA
+adb shell pm grant app.cuelens android.permission.RECORD_AUDIO
+foreach ($front in 'no','yes') {
+    foreach ($ratio in '9:16','16:9') {
+        if ($ratio -eq '9:16') { adb emu sensor set acceleration 0:9.776:0.812 }
+        else { adb emu sensor set acceleration 9.776:0:0.812 }
+        adb shell am instrument -w -e class app.cuelens.CaptureSmokeTest -e allowTestRecording yes -e synthetic yes -e ratio $ratio -e front $front -e rotateDuring yes app.cuelens.test/androidx.test.runner.AndroidJUnitRunner
+    }
+}
+```
+
 ## Dependency changes
 
 Edit `gradle/libs.versions.toml` deliberately. After reviewing compatibility, regenerate runtime locks using `.\gradlew.bat :app:dependencies :domain:dependencies --write-locks`. Review both lockfile diffs for unexpected transitive changes and run the full check again. Do not edit generated Room schema JSON manually.

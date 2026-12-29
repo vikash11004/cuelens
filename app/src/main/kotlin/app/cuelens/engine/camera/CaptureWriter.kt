@@ -18,6 +18,7 @@ import app.cuelens.domain.SpaceLevel
 import app.cuelens.domain.CaptureHealth
 import app.cuelens.data.CaptureHistory
 import app.cuelens.data.settingsStore
+import app.cuelens.domain.Framing
 import app.cuelens.domain.Stage
 import app.cuelens.domain.Take
 import app.cuelens.domain.VideoMode
@@ -34,6 +35,7 @@ data class TakeState(
     val free: Long? = null,
     val hot: Boolean = false,
     val issue: CaptureIssue? = null,
+    val movie: Movie? = null,
     val publication: Publication? = null,
     val audio: Boolean = false,
     val slow: Set<VideoMode> = emptySet(),
@@ -52,7 +54,7 @@ data class TakeState(
     val preserved: Boolean = false,
 )
 
-private data class Output(val movie: PendingMovie, val mode: VideoMode, val audio: Boolean)
+private data class Output(val movie: PendingMovie, val mode: VideoMode, val audio: Boolean, val expected: Framing)
 
 // Main-thread serialized. The writer keeps only application resources while Finalize is pending.
 // The preview lifecycle may end before the muxer and the MediaStore transaction do.
@@ -95,7 +97,9 @@ internal class CaptureWriter(
             val result = withContext(Dispatchers.IO) { store.recover(context.packageName) }
             damaged = (damaged + result.incomplete).distinct()
             if (take.stage == Stage.Idle && !result.failed) damaged = result.incomplete
-            ui = ui.copy(recovered = result.saved, incomplete = damaged.size, recoveryFailed = result.failed,
+            ui = ui.copy(movie = if (ui.publication == Publication.Pending || ui.movie == null)
+                result.latest ?: ui.movie else ui.movie,
+                recovered = result.saved, incomplete = damaged.size, recoveryFailed = result.failed,
                 publication = if (ui.publication == Publication.Pending && !result.failed) null else ui.publication)
         }
     }
@@ -164,7 +168,7 @@ internal class CaptureWriter(
         try { store.capacity() } catch (_: RuntimeException) { null }
     }
 
-    fun record(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, seconds: Int) {
+    fun record(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, seconds: Int, expected: Framing) {
         if (closed || ui.preserving || ui.publication == Publication.Pending || !take.countdown()) return
         selected = mode
         health = CaptureHealth()
@@ -181,11 +185,11 @@ internal class CaptureWriter(
             }
             if (!take.start()) return@launch
             ui = ui.copy(stage = take.stage, secondsLeft = 0)
-            prepare(video, mode, audio)
+            prepare(video, mode, audio, expected)
         }
     }
 
-    private suspend fun prepare(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean) {
+    private suspend fun prepare(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, expected: Framing) {
         val free = capacity()
         if (take.stage != Stage.Starting) return complete(null, ui.issue)
         if (free == null) return complete(null, CaptureIssue.Storage)
@@ -195,7 +199,7 @@ internal class CaptureWriter(
         if (audio && audioManager?.isMicrophoneMute == true) return complete(null, CaptureIssue.Audio)
         var output: Output? = null
         try {
-            val pending = Output(withContext(Dispatchers.IO) { store.create() }, mode, audio)
+            val pending = Output(withContext(Dispatchers.IO) { store.create() }, mode, audio, expected)
             output = pending
             if (take.stage != Stage.Starting) return complete(pending, ui.issue)
             val descriptor = withContext(Dispatchers.IO) { pending.movie.open() }
@@ -273,7 +277,7 @@ internal class CaptureWriter(
         take.stop()
         ui = ui.copy(stage = take.stage, issue = issue, secondsLeft = 0)
         scope.launch {
-            val result = withContext(Dispatchers.IO) { output?.movie?.finish(output.mode, output.audio) }
+            val result = withContext(Dispatchers.IO) { output?.movie?.finish(output.mode, output.audio, output.expected) }
             val sample = output?.movie?.sample
             if (result == Publication.Unverified && output != null) damaged = (damaged + output.movie.uri).distinct()
             var slow = ui.slow
@@ -289,7 +293,8 @@ internal class CaptureWriter(
             }
             selected = null
             take.finish()
-            ui = ui.copy(stage = take.stage, publication = result, slow = slow, throughput = 0,
+            val published = output?.movie?.movie?.takeUnless { result == Publication.Pending }
+            ui = ui.copy(movie = published ?: ui.movie, stage = take.stage, publication = result, slow = slow, throughput = 0,
                 lastFps = sample?.fps, timingWarning = output?.movie?.timingWarning == true,
                 incomplete = damaged.size)
             if (closed) scope.cancel()
