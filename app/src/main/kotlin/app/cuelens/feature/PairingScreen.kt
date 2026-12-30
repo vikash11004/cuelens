@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -122,9 +123,9 @@ internal fun PairingScreen(host: MainActivity, permissions: Permissions, posture
         onDispose { if (!keep) host.window.clearFlags(flag) }
     }
     AdaptivePage(posture.hinges, header = { Header(Destination.Pairing, back) }, first = {
-        Column(Modifier.fillMaxWidth().imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().glass().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (state.role == null) {
-                Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.studio_title), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.studio_intro))
                 if (!allowed) {
                     Text(stringResource(R.string.studio_permission))
@@ -137,12 +138,18 @@ internal fun PairingScreen(host: MainActivity, permissions: Permissions, posture
                 }
                 for (role in StudioRole.entries) {
                     val camera = role == StudioRole.Camera
-                    OutlinedCard(onClick = { model.choose(role) }, enabled = allowed && state.pin.isNotEmpty(),
+                    Card(onClick = { model.choose(role) }, enabled = allowed && state.pin.isNotEmpty(),
                         modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(stringResource(if (camera) R.string.camera_role else R.string.reader_role),
-                                style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(if (camera) R.string.camera_help else R.string.reader_help))
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (camera) ModeSymbol(R.drawable.camera, Color(0xFF57BDFF), Color(0xFF1550F9))
+                            else ModeSymbol(R.drawable.prompter, Color(0xFFBB87FF), Color(0xFF6832E6))
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(stringResource(if (camera) R.string.camera_role else R.string.reader_role),
+                                    style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(if (camera) R.string.camera_help else R.string.reader_help),
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }

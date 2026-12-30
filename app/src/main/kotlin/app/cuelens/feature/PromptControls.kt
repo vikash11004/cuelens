@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import app.cuelens.core.glass
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -116,7 +118,7 @@ internal fun PromptControls(model: PromptModel, stage: Stage, followSpeed: Int? 
         percent in 1..99 -> R.string.resume_prompt
         else -> R.string.play_prompt
     }
-    Column {
+    Column(Modifier.glass().padding(horizontal = 10.dp, vertical = 4.dp)) {
         LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
@@ -124,7 +126,7 @@ internal fun PromptControls(model: PromptModel, stage: Stage, followSpeed: Int? 
                 contentPadding = PaddingValues(horizontal = 12.dp)) { Text(stringResource(action)) }
             val restart = stringResource(R.string.restart_prompt)
             IconButton(onClick = { reader.pause(); reader.seek(0.0); model.checkpoint() },
-                enabled = ready, modifier = Modifier.semantics { contentDescription = restart }) { Text("↺") }
+                enabled = ready, modifier = Modifier.semantics { contentDescription = restart }) { Icon(painterResource(R.drawable.rewind), null) }
             if (stage == Stage.Recording && resync != null && reader.manual) {
                 TextButton(onClick = resync) { Text(stringResource(R.string.follow_camera)) }
             }

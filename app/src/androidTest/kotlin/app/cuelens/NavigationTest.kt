@@ -16,6 +16,21 @@ import org.junit.Test
 class NavigationTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun venaStudioHasOneEntryPerModeAndOpensTheCombinedEditor() {
+        val context = ui.activity
+        assertEquals("vena", context.getString(R.string.app_name))
+        for (mode in Destination.entries.filter { it != Destination.Settings }) {
+            ui.onNodeWithText(context.getString(mode.title)).performScrollTo().assertIsDisplayed().assertHasClickAction()
+        }
+        ui.onNodeWithText(context.getString(R.string.studio_cta)).performScrollTo().performClick()
+        ui.waitUntil(20_000) {
+            ui.onAllNodes(hasTestTag("script-body") or hasText(context.getString(R.string.camera_intro)) or
+                hasContentDescription(context.getString(R.string.preview))).fetchSemanticsNodes().isNotEmpty()
+        }
+        Espresso.pressBack()
+        ui.onNodeWithText("vena").assertExists()
+    }
+
     @Test fun pairingExplainsBothRolesWithoutStartingNetworkActivity() {
         val activity = ui.activity
         ui.onNodeWithText(activity.getString(R.string.pairing)).performScrollTo().performClick()

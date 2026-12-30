@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.cuelens.core.glass
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -125,7 +126,7 @@ internal fun RemoteBar(studio: StudioModel, model: PromptModel) {
         c.stage == Stage.Countdown -> stringResource(R.string.countdown) + " " + view.left(now)
         else -> stringResource(c.label(authorized))
     }
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().glass().padding(horizontal = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { panel = true }, modifier = Modifier.weight(1f)) {
                 Text("$status ▾", style = MaterialTheme.typography.labelLarge)

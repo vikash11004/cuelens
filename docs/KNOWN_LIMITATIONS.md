@@ -1,4 +1,6 @@
-# Known limitations · Phase 06 follow-up, 0.6.1
+# Known limitations · vena 0.6.2
+
+The interface uses native Android transparency, gradients and highlights. System permission prompts, sharing, keyboard and document pickers follow the device OS. Inter is bundled locally. Unsupported glyphs use system fallback. Existing media still lives under CueLens directories. The media browser remains unavailable. Visual changes leave the following recording and connectivity constraints in effect.
 
 See the [hardening report](PHASE_06_HARDENING.md) for executed checks. The remaining constraints include operator consent, data protection, device support and work beyond Phase 06.
 

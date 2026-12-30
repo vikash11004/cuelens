@@ -30,14 +30,14 @@
     <string name="invite_guide">टेलीप्रॉम्प्टर से स्कैन करें या नीचे की जानकारी भरें। कोड गुप्त रखें।</string>
     <string name="time_left">%1$d सेकंड के लिए मान्य</string>
     <string name="new_code">नया कोड</string>
-    <string name="invalid_code">CueLens कोड अमान्य है। पता, फ़िंगरप्रिंट और कोड जाँचें।</string>
+    <string name="invalid_code">vena कोड अमान्य है। पता, फ़िंगरप्रिंट और कोड जाँचें।</string>
     <string name="manual_pair">खुद जानकारी भरें</string>
     <string name="ip_label">कैमरे का IPv4 पता</string>
     <string name="port_label">पोर्ट</string>
     <string name="fingerprint_label">कैमरे का फ़िंगरप्रिंट</string>
     <string name="code_label">पेयरिंग कोड</string>
     <string name="scan_qr">कैमरे का QR स्कैन करें</string>
-    <string name="scan_help">CueLens QR पढ़ने के लिए कैमरे की अनुमति दें। चित्र इसी डिवाइस पर रहेंगे।</string>
+    <string name="scan_help">vena QR पढ़ने के लिए कैमरे की अनुमति दें। चित्र इसी डिवाइस पर रहेंगे।</string>
     <string name="qr_scan_error">स्कैन उपलब्ध नहीं है। खुद जानकारी भरें।</string>
     <string name="scan_cancel">स्कैनर बंद करें</string>
     <string name="join">भरोसा करके जोड़ें</string>
@@ -68,7 +68,7 @@
     <string name="open_local_camera">कैमरा खोलें</string>
     <string name="open_local_reader">टेलीप्रॉम्प्टर खोलें</string>
     <string name="choose_script">स्क्रिप्ट चुनें या बदलें</string>
-    <string name="connection_note">CueLens सामने रहने पर कनेक्शन चालू रहेगा। स्क्रिप्ट साझा करने के लिए यहाँ लौटें।</string>
+    <string name="connection_note">vena सामने रहने पर कनेक्शन चालू रहेगा। स्क्रिप्ट साझा करने के लिए यहाँ लौटें।</string>
     <string name="identity_short">डिवाइस आईडी</string>
     <string name="reader_short">रीडर</string>
     <string name="camera_short">कैमरा</string>

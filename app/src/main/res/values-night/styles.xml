@@ -2,5 +2,5 @@
     <style name="Theme.CueLens" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
     </style>
-    <color name="canvas">#101112</color>
+    <color name="canvas">#0B0D19</color>
 </resources>

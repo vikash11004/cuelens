@@ -30,14 +30,14 @@
     <string name="invite_guide">Scan on the teleprompter or enter the details below. Keep the code private.</string>
     <string name="time_left">Valid for %1$d s</string>
     <string name="new_code">New pairing code</string>
-    <string name="invalid_code">Invalid CueLens code. Check the address, fingerprint and code.</string>
+    <string name="invalid_code">Invalid vena code. Check the address, fingerprint and code.</string>
     <string name="manual_pair">Connect manually</string>
     <string name="ip_label">Camera IPv4 address</string>
     <string name="port_label">Port</string>
     <string name="fingerprint_label">Camera fingerprint</string>
     <string name="code_label">Pairing code</string>
     <string name="scan_qr">Scan camera QR</string>
-    <string name="scan_help">Allow camera access to read a CueLens QR code. Images stay on this device.</string>
+    <string name="scan_help">Allow camera access to read a vena QR code. Images stay on this device.</string>
     <string name="qr_scan_error">Camera scanning unavailable. Use manual pairing.</string>
     <string name="scan_cancel">Close scanner</string>
     <string name="join">Connect and trust</string>
@@ -68,7 +68,7 @@
     <string name="open_local_camera">Open camera</string>
     <string name="open_local_reader">Open teleprompter</string>
     <string name="choose_script">Choose or edit script</string>
-    <string name="connection_note">Pairing remains active while CueLens is in the foreground. Return here to exchange scripts.</string>
+    <string name="connection_note">Pairing remains active while vena is in the foreground. Return here to exchange scripts.</string>
     <string name="identity_short">Device ID</string>
     <string name="reader_short">Reader</string>
     <string name="camera_short">Camera</string>

@@ -1,4 +1,10 @@
-# CueLens architecture · Phase 06
+# vena architecture · Phase 06
+
+## Interface and identity in 0.6.2
+
+Compose owns the presentation. Inter ships locally with its OFL license. The shared theme defines light and dark palettes, type, radii, diffuse lighting and translucent surfaces with highlighted edges. The home artwork uses an Android drawable. Controls composite above the viewfinder without sampling its camera texture. Back navigation and existing route names are preserved. The settings and studio layouts share window and hinge measurements. The editor caps its writing width on larger screens.
+
+The display name is vena. Keep the original application ID, database and key aliases, NSD discovery prefix, wire identifiers and MediaStore paths stable so existing installations, trust entries and recordings remain discoverable.
 
 ## Recovery and bounded work in 0.6.1
 

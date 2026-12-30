@@ -3,6 +3,9 @@ package app.cuelens
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import app.cuelens.core.moonlight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -49,14 +52,14 @@ fun CueApp(
     LaunchedEffect(host.incoming.value, route) {
         if (route == "home" && host.incoming.value != null) nav.navigate(Destination.Scripts.name)
     }
-    val back: () -> Unit = { nav.popBackStack("home", inclusive = false) }
+    val back: () -> Unit = { if (nav.previousBackStackEntry != null) nav.popBackStack() }
     val navigate: (Destination) -> Unit = { target ->
         if (nav.currentDestination?.route == "home") {
             nav.navigate(target.name) { launchSingleTop = true }
         }
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column {
+        Column(Modifier.moonlight()) {
             if (route != Destination.Pairing.name) {
                 if (route == Destination.Camera.name || route == Destination.Combined.name ||
                     route == Destination.Prompter.name || route == Destination.Scripts.name) {
@@ -65,23 +68,21 @@ fun CueApp(
             }
             NavHost(
                 nav, startDestination = "home", modifier = Modifier.weight(1f),
-                enterTransition = { fadeIn(tween(Motion.STANDARD)) },
+                enterTransition = { fadeIn(tween(Motion.STANDARD)) + slideInHorizontally(tween(280)) { it / 8 } },
+                popEnterTransition = { fadeIn(tween(Motion.STANDARD)) + slideInHorizontally(tween(240)) { -it / 12 } },
+                popExitTransition = { fadeOut(tween(Motion.QUICK)) + slideOutHorizontally(tween(220)) { it / 8 } },
                 exitTransition = { fadeOut(tween(Motion.QUICK)) },
             ) {
                 composable("home") {
-                    AdaptivePage(posture.hinges, header = {
+                    AdaptivePage(posture.hinges, studio = true, header = {
                         Brand { navigate(Destination.Settings) }
                         if (posture.failed) Text(stringResource(R.string.posture))
                         Errors(state.failures, model::retry)
                         if (state.recovered) Text(stringResource(R.string.recovered))
                     }, first = {
-                        Group(R.string.modes) {
-                            HomeRows(listOf(Destination.Combined, Destination.Camera, Destination.Prompter), navigate)
-                        }
+                        StudioModes(navigate)
                     }, second = {
-                        Group(R.string.workspace) {
-                            HomeRows(listOf(Destination.Scripts, Destination.Library, Destination.Pairing), navigate)
-                        }
+                        Workspace(navigate)
                     })
                 }
                 Destination.entries.forEach { target ->
@@ -120,10 +121,7 @@ fun CueApp(
                             })
                         } else {
                             AdaptivePage(posture.hinges, header = { Header(target, back) }, first = {
-                                Column {
-                                    Text(stringResource(R.string.unavailable), style = MaterialTheme.typography.titleLarge)
-                                    Text(stringResource(R.string.missing, stringResource(target.title)))
-                                }
+                                LibraryNotice()
                             })
                         }
                     }

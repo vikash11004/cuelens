@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -138,8 +139,8 @@ internal fun Countdown(seconds: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun SafeArea(posture: Posture, body: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+private fun SafeArea(posture: Posture, body: @Composable BoxScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().moonlight(),
         contentAlignment = AbsoluteAlignment.TopLeft) {
         val pane = safePanes(constraints.maxWidth, constraints.maxHeight, posture.hinges)
             .maxBy { it.width().toLong() * it.height() }
@@ -169,46 +170,51 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
         if (row.content != next.text) model.edit(content = next.text)
     }
     SafeArea(posture) {
-        Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = Space.md), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxSize()
+            .imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
             Header(target, back)
-            FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.fillMaxWidth().glass().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { model.checkpoint(); library = true }) { Text(stringResource(R.string.library_title)) }
                 TextButton(onClick = { model.select(null) }) { Text(stringResource(R.string.new_script)) }
-                TextButton(onClick = { confirm = true }, enabled = row.modifiedAtMillis > 0) {
-                    Text(stringResource(R.string.delete_script))
-                }
                 ScriptTools(model, field.selection.start) { position ->
                     field = field.copy(selection = TextRange(position.coerceIn(0, field.text.length)))
                 }
             }
-            OutlinedTextField(row.title, {
-                if (it.length <= 160) {
-                    message = null
-                    model.edit(title = it)
-                } else message = R.string.title_limit
-            },
-                Modifier.fillMaxWidth().testTag("script-title"), singleLine = true,
-                label = { Text(stringResource(R.string.script_title)) })
-            OutlinedTextField(field, ::update, Modifier.fillMaxWidth().heightIn(min = 202.dp, max = 360.dp)
-                .testTag("script-body"), label = { Text(stringResource(R.string.script_body)) })
-            FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = {
-                    try {
-                        val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
-                        val value = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-                        if (value.isNullOrEmpty()) message = R.string.no_clip
-                        else {
-                            val i = field.selection.min
-                            update(TextFieldValue(field.text.replaceRange(i, field.selection.max, value),
-                                TextRange(i + value.length)))
-                        }
-                    } catch (_: SecurityException) { message = R.string.no_clip }
-                }) { Text(stringResource(R.string.paste_script)) }
-                Text(stringResource(R.string.characters, row.content.codePointCount(0, row.content.length)) + " · ",
-                    style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.read_time, model.words.count, model.words.duration(model.style.wpm)),
-                    style = MaterialTheme.typography.bodyMedium)
+            val paper = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)
+            Column(Modifier.fillMaxWidth().glass().padding(4.dp)) {
+                TextField(row.title, {
+                    if (it.length <= 160) {
+                        message = null
+                        model.edit(title = it)
+                    } else message = R.string.title_limit
+                },
+                    Modifier.fillMaxWidth().testTag("script-title"), singleLine = true,
+                    placeholder = { Text(stringResource(R.string.script_title)) }, colors = paper,
+                    textStyle = MaterialTheme.typography.titleLarge)
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = .5.dp)
+                TextField(field, ::update, Modifier.fillMaxWidth().heightIn(min = 218.dp, max = 360.dp)
+                    .testTag("script-body"), colors = paper, placeholder = { Text(stringResource(R.string.script_body)) })
+                FlowRow(Modifier.padding(end = 10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = {
+                        try {
+                            val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
+                            val value = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
+                            if (value.isNullOrEmpty()) message = R.string.no_clip
+                            else {
+                                val i = field.selection.min
+                                update(TextFieldValue(field.text.replaceRange(i, field.selection.max, value),
+                                    TextRange(i + value.length)))
+                            }
+                        } catch (_: SecurityException) { message = R.string.no_clip }
+                    }) { Text(stringResource(R.string.paste_script)) }
+                    Text(stringResource(R.string.characters, row.content.codePointCount(0, row.content.length)) + " · ",
+                        style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.read_time, model.words.count, model.words.duration(model.style.wpm)),
+                        style = MaterialTheme.typography.bodyMedium)
+                }
             }
             message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             if (model.failed) TextButton(onClick = model::retry) { Text(stringResource(R.string.reader_failed)) }
@@ -217,10 +223,19 @@ private fun ScriptEditor(model: PromptModel, target: Destination, posture: Postu
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
                 val first = if (target == Destination.Combined) Destination.Combined else Destination.Prompter
                 for (mode in listOf(first, if (first == Destination.Combined) Destination.Prompter else Destination.Combined)) {
-                    Button(onClick = { start(mode) }, enabled = model.words.count > 0) {
+                    Button(onClick = { start(mode) }, enabled = model.words.count > 0,
+                        modifier = Modifier.heightIn(min = 50.dp),
+                        colors = if (mode == first) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
+                        Icon(painterResource(mode.icon), null, Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(stringResource(if (mode == Destination.Combined) R.string.use_camera else R.string.use_reader))
                     }
                 }
+            }
+            if (row.modifiedAtMillis > 0) TextButton(onClick = { confirm = true },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(stringResource(R.string.delete_script))
             }
             Spacer(Modifier.height(Space.md))
         }

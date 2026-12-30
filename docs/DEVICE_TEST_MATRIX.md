@@ -1,5 +1,11 @@
 # Device test matrix
 
+## vena presentation · 0.6.2
+
+Reviewed API 37 emulator home screenshots at 400 × 870, 870 × 400, 800 × 1200 and 1200 × 800 dp. The two larger windows use display overrides on the same virtual device. See the [interface report](VENA_UI.md#verification).
+
+Check a narrow portrait phone, a short landscape phone, a tablet in each orientation and a separating fold. Repeat with light and dark appearance, larger fonts, Spanish and Hindi. Check controls after opening the keyboard and after rotation. Use [the walkthrough](VENA_UI.md#manual-checks). Physical results are pending.
+
 ## Follow-up through Phase 06 · 0.6.1
 
 Physical verification is pending for all cases. Run [the follow-up checks](TESTING.md#follow-up-through-phase-06) on API 29–30, API 31–34 with and without S extension 13, and API 35+. Include a small split-screen pane, a foldable, an offline hotspot, interrupted exports and a provider with limited space. Record actual results independently for each OS and device.

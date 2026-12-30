@@ -30,14 +30,14 @@
     <string name="invite_guide">Escanea con el teleprónter o introduce los datos siguientes. Mantén el código en privado.</string>
     <string name="time_left">Válido durante %1$d s</string>
     <string name="new_code">Nuevo código</string>
-    <string name="invalid_code">Código de CueLens no válido. Comprueba dirección, huella y código.</string>
+    <string name="invalid_code">Código de vena no válido. Comprueba dirección, huella y código.</string>
     <string name="manual_pair">Conectar manualmente</string>
     <string name="ip_label">Dirección IPv4 de la cámara</string>
     <string name="port_label">Puerto</string>
     <string name="fingerprint_label">Huella de la cámara</string>
     <string name="code_label">Código de enlace</string>
     <string name="scan_qr">Escanear el QR de la cámara</string>
-    <string name="scan_help">Permite usar la cámara para leer un QR de CueLens. Las imágenes se quedan en este dispositivo.</string>
+    <string name="scan_help">Permite usar la cámara para leer un QR de vena. Las imágenes se quedan en este dispositivo.</string>
     <string name="qr_scan_error">Escaneo no disponible. Usa el enlace manual.</string>
     <string name="scan_cancel">Cerrar escáner</string>
     <string name="join">Conectar y confiar</string>
@@ -68,7 +68,7 @@
     <string name="open_local_camera">Abrir cámara</string>
     <string name="open_local_reader">Abrir teleprónter</string>
     <string name="choose_script">Elegir o editar guion</string>
-    <string name="connection_note">La conexión sigue activa con CueLens en primer plano. Vuelve aquí para intercambiar guiones.</string>
+    <string name="connection_note">La conexión sigue activa con vena en primer plano. Vuelve aquí para intercambiar guiones.</string>
     <string name="identity_short">ID del dispositivo</string>
     <string name="reader_short">Lector</string>
     <string name="camera_short">Cámara</string>

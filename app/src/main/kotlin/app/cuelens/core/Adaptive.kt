@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun AdaptivePage(
     hinges: List<Rect>,
+    studio: Boolean = false,
     header: @Composable ColumnScope.() -> Unit,
     first: @Composable ColumnScope.() -> Unit,
     second: (@Composable ColumnScope.() -> Unit)? = null,
@@ -41,8 +42,8 @@ fun AdaptivePage(
                 }
             }
         } else {
-            val wide = maxWidth >= 640.dp && second != null
-            Pane(Modifier.fillMaxSize(), wide = wide) {
+            val wide = maxWidth >= 640.dp && second != null && (!studio || maxWidth > maxHeight)
+            Pane(Modifier.fillMaxSize(), wide = wide, studio = studio, short = maxHeight < 510.dp) {
                 header()
                 if (wide) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Space.lg)) {
@@ -82,13 +83,14 @@ internal fun safePanes(width: Int, height: Int, hinges: List<Rect>): List<Rect> 
 }
 
 @Composable
-private fun Pane(modifier: Modifier, wide: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+private fun Pane(modifier: Modifier, wide: Boolean = false,
+    studio: Boolean = false, short: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Box(modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = if (wide) 1120.dp else 560.dp).fillMaxWidth()
+            Modifier.widthIn(max = if (wide) 1120.dp else if (studio) 720.dp else 560.dp).fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = Space.md, vertical = Space.lg),
-            verticalArrangement = Arrangement.spacedBy(Space.lg),
+                .padding(horizontal = 20.dp, vertical = if (short) 6.dp else Space.md),
+            verticalArrangement = Arrangement.spacedBy(if (short) 10.dp else 20.dp),
             content = content,
         )
     }

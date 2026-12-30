@@ -209,7 +209,7 @@ internal fun ScriptTools(model: PromptModel, cursor: Int, jump: (Int) -> Unit) {
             DropdownMenuItem(text = { Text(stringResource(R.string.export_script)) },
                 enabled = row.content.isNotBlank(), onClick = {
                     tools = false
-                    try { save.launch("CueLens.txt") }
+                    try { save.launch("vena.txt") }
                     catch (_: android.content.ActivityNotFoundException) { model.notice = R.string.export_error }
                 })
         }

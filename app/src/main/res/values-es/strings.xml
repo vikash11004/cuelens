@@ -1,18 +1,16 @@
 <resources>
-    <string name="app_name">CueLens</string>
-    <string name="modes">Modos de estudio</string>
+    <string name="app_name">vena</string>
     <string name="workspace">Espacio de trabajo</string>
-    <string name="combined">Cámara con teleprónter</string>
-    <string name="camera">Cámara profesional</string>
-    <string name="prompter">Teleprónter independiente</string>
+    <string name="combined">Cámara y guion</string>
+    <string name="camera">Cámara pro</string>
+    <string name="prompter">Teleprónter</string>
     <string name="scripts">Guiones</string>
     <string name="library">Biblioteca multimedia</string>
     <string name="pairing">Vincular dispositivos</string>
     <string name="settings">Ajustes</string>
     <string name="back">Volver</string>
     <string name="unavailable">No disponible</string>
-    <string name="details">Ver disponibilidad</string>
-    <string name="missing">La función «%1$s» no está disponible en esta versión de CueLens.</string>
+    <string name="missing">La función «%1$s» no está disponible en esta versión de vena.</string>
     <string name="appearance">Aspecto</string>
     <string name="system">Usar el tema del dispositivo</string>
     <string name="light">Claro</string>
@@ -34,7 +32,7 @@
     <string name="read_space">No se pudo comprobar el espacio disponible.</string>
     <string name="posture">No se pudo detectar el pliegue. Se usará el tamaño de la ventana.</string>
     <string name="storage_check">Comprobar acceso a archivos</string>
-    <string name="check_explain">Elige un archivo de texto local de hasta 1 MiB. CueLens comprueba una copia privada y la elimina. El original queda intacto.</string>
+    <string name="check_explain">Elige un archivo de texto local de hasta 1 MiB. vena comprueba una copia privada y la elimina. El original queda intacto.</string>
     <string name="choose_text">Elegir archivo de texto</string>
     <string name="check_passed">Acceso verificado. Se eliminó la copia temporal.</string>
     <string name="check_invalid">Elige un archivo de texto sin formato de hasta 1 MiB.</string>
@@ -42,4 +40,8 @@
     <string name="check_failed">No se pudo completar la comprobación. Prueba con un archivo local o revisa el espacio disponible.</string>
     <string name="check_cleanup">No se pudo eliminar un archivo temporal. Revisa el espacio disponible y repite la comprobación.</string>
     <string name="recovered">No se pudo leer el tema guardado. Se usa el tema del dispositivo. Elige un tema en Ajustes para guardar la nueva preferencia.</string>
+    <string name="studio_cta">Abrir estudio</string>
+    <string name="solo_capture">Solo cámara</string>
+    <string name="solo_reader">Solo lectura</string>
+    <string name="studio_label">Estudio</string>
 </resources>

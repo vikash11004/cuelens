@@ -1,5 +1,7 @@
 # Implementation status
 
+**0.6.2 · vena** updates the Android experience through Phase 06. See the [interface report](VENA_UI.md). The package remains `app.cuelens` for upgrades.
+
 **0.6.1 · Follow-up through Phase 06.** See the [hardening report](PHASE_06_HARDENING.md) for recovery, reader, document import, pairing and control changes. Device-specific qualification and owner signing are still open.
 
 **Phase 06 · Dual-device studio** adds explicit local control authorization, recording controls, status and resource monitoring, timed prompting, capability selection, retake and session termination in 0.6.0. See the [report](PHASE_06_REPORT.md), [two-phone test procedure](TESTING.md#phase-06-dual-device-recording) and [device matrix](DEVICE_TEST_MATRIX.md). Physical acceptance is pending.

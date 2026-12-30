@@ -1,4 +1,6 @@
-# CueLens for Android
+# vena for Android
+
+Version 0.6.2 introduces the [vena interface](docs/VENA_UI.md). Tap **Open studio** to record with a script, **Pro Camera** to film independently, or **Teleprompter** to read full screen. Start in **Scripts** to write or import a document. **Device Pairing** connects two devices. The sliders at the top open Settings. Earlier releases used the name CueLens.
 
 Version 0.6.1 improves last-take recovery, interrupted exports, reader positioning, document import and queued script transfers. See the [Phase 06 follow-up](docs/PHASE_06_HARDENING.md) and [remaining limitations](docs/KNOWN_LIMITATIONS.md).
 

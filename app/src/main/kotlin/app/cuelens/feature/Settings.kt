@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
 import app.cuelens.AppState
 import app.cuelens.R
 import app.cuelens.core.DevicePermission
@@ -44,6 +45,7 @@ fun AppearancePicker(state: AppState, select: (Appearance) -> Unit) {
                     Appearance.Light -> R.string.light
                     Appearance.Dark -> R.string.dark
                 }
+                if (item != Appearance.entries.first()) HorizontalDivider(Modifier.padding(start = 16.dp), thickness = .5.dp)
                 val chosen = state.appearance == item
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -52,8 +54,8 @@ fun AppearancePicker(state: AppState, select: (Appearance) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(Space.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(chosen, onClick = null, enabled = !state.saving)
-                    Text(stringResource(title))
+                    Text(stringResource(title), Modifier.weight(1f))
+                    if (chosen) Icon(painterResource(R.drawable.tick), null, tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }

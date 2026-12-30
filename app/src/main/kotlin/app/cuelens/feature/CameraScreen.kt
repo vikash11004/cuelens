@@ -62,8 +62,12 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
     val mic = permissions.rememberPermission(DevicePermission.Microphone)
     if (camera.access != Access.Granted) {
         AdaptivePage(posture.hinges, header = { Header(destination, back) }, first = {
-            Text(stringResource(R.string.camera_intro))
-            Grant(camera, R.string.grant_camera)
+            Column(Modifier.fillMaxWidth().glass().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                ModeSymbol(destination.icon, Color(0xFF55AFFF), Color(0xFF303BEB), true)
+                Text(stringResource(R.string.camera_intro), style = MaterialTheme.typography.bodyLarge)
+                Grant(camera, R.string.grant_camera)
+            }
         })
         return
     }
@@ -170,7 +174,7 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                 }
                 Column(area.safeDrawingPadding()) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = back, enabled = idle) {
+                        IconButton(onClick = back, enabled = idle, modifier = Modifier.glass(CircleShape)) {
                             Icon(painterResource(R.drawable.back), stringResource(R.string.back))
                         }
                         val time = take.elapsedSeconds
@@ -189,7 +193,7 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                             }
                         } else Text(title, Modifier.weight(1f), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (take.stage == Stage.Recording) MaterialTheme.colorScheme.primary else Color.White)
+                            color = if (take.stage == Stage.Recording) Color(0xFFFF626C) else Color.White)
                         if (take.stage == Stage.Paused || take.stage == Stage.Recording) {
                             val paused = take.stage == Stage.Paused
                             TextButton(onClick = { engine.writer.changePause(!paused) },
@@ -209,7 +213,7 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                         }
                         val controls = if (wide) Modifier.width(rail).fillMaxHeight().align(Alignment.CenterEnd)
                             else Modifier.height(footer).fillMaxWidth().align(Alignment.BottomCenter)
-                        Column(controls.verticalScroll(rememberScrollState()).padding(horizontal = Space.sm),
+                        Column(controls.padding(4.dp).glass().verticalScroll(rememberScrollState()).padding(horizontal = Space.sm),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 val micLabel = when {
@@ -307,7 +311,7 @@ private fun Shutter(stage: Stage, ready: Boolean, click: () -> Unit) {
         Stage.Finalizing -> R.string.saving
         else -> R.string.stop_video
     })
-    val color = if (enabled) Color(0xFFFA424C) else Color.DarkGray
+    val color = if (enabled) Color(0xFFFF3B40) else Color.DarkGray
     Box(Modifier.padding(6.dp).size(68.dp).clip(CircleShape)
         .border(3.dp, if (enabled) Color.White else Color.Gray, CircleShape)
         .clickable(enabled = enabled, role = Role.Button, onClick = click)
