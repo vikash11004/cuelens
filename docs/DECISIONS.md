@@ -1,5 +1,15 @@
 # CueLens decisions
 
+## Phase 06
+
+| Decision | Rationale |
+| --- | --- |
+| Separate peer trust and camera control | Trust can persist. The grant requires an open, resumed camera screen and explicit local confirmation. It is never stored. |
+| Negotiate controls using TLS ALPN | Both endpoints must negotiate `cuelens/2`. Earlier builds keep the v1 pairing and transfer path. See [Android SSLParameters](https://developer.android.com/reference/javax/net/ssl/SSLParameters#setApplicationProtocols(java.lang.String%5B%5D)). |
+| One outstanding command with an acknowledgment | Duplicate IDs do not repeat a shutter action. After a network break the current camera state replaces outstanding requests. |
+| Use [CameraX recording events](https://developer.android.com/reference/androidx/camera/video/VideoRecordEvent) | The pinned camera-video 1.7.0 exposes pause and resume. Requests remain pending until the corresponding event or timeout. Stop remains available. |
+| End and stop are separate | Ending a session releases control on both phones. The local recorder owns every active file through finalization. A retake always preserves the last file. |
+
 ## Phase 05
 
 | Decision | Rationale |

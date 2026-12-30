@@ -13,8 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.util.UUID
+import java.io.IOException
 
 internal class InsufficientSpace : IOException()
 
@@ -33,8 +33,8 @@ internal class GalleryExport(private val resolver: ContentResolver) {
                 put(Media.RELATIVE_PATH, "Movies/CueLens/Exports")
                 put(Media.IS_PENDING, 1)
             }
-            val videos = Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val target = resolver.insert(videos, values) ?: throw IOException("MediaStore insert")
+            val claim = MovieStore(resolver).createExport(values)
+            val target = claim.uri
             try {
                 val output = checkNotNull(resolver.openFileDescriptor(target, "w"))
                 AutoCloseOutputStream(output).use { out ->
@@ -65,6 +65,8 @@ internal class GalleryExport(private val resolver: ContentResolver) {
                 // Never delete a published file, even if the provider failed after committing.
                 resolver.delete(target, "${Media.IS_PENDING}=1", null)
                 throw failure
+            } finally {
+                claim.releaseClaim()
             }
         }
     }

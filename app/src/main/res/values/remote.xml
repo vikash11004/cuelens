@@ -1,0 +1,42 @@
+<resources>
+    <string name="follow_camera">Sync to camera</string>
+    <string name="session_ended">Studio session ended.</string>
+    <string name="take_paused">Recording paused</string>
+    <string name="pause_failed">Pause or resume unavailable. Stop to save the take.</string>
+    <string name="allow_control">Allow control</string>
+    <string name="allow_detail">Allow this reader to start, pause, stop and retake, change quality and prompt settings, and end this session? A combined camera also shares reading position and a script fingerprint. Control expires when you leave the camera.</string>
+    <string name="control_active">Remote enabled</string>
+    <string name="lock_camera">Revoke control</string>
+    <string name="open_on_camera">Open camera on the other phone</string>
+    <string name="approval_needed">Allow control on the camera</string>
+    <string name="resolve_mic">Check mic on camera or select silent video</string>
+    <string name="preparing_camera">Camera not ready</string>
+    <string name="remote_saved">Take saved</string>
+    <string name="remote_check">Check take on camera</string>
+    <string name="remote_failed">Check camera for a recording error</string>
+    <string name="remote_ready">Camera ready</string>
+    <string name="wait_camera">Waiting for studio status. Use version 0.6 or later on both phones.</string>
+    <string name="lost_camera">Camera status unknown. Check the camera before leaving.</string>
+    <string name="resume_take">Resume video</string>
+    <string name="pause_take">Pause video</string>
+    <string name="retake">Retake</string>
+    <string name="sending_command">Waiting for camera confirmation…</string>
+    <string name="unknown_command">Confirmation lost. Check camera status.</string>
+    <string name="rejected_command">Request declined. Check the camera and try again.</string>
+    <string name="remote_studio">Camera controls</string>
+    <string name="camera_health">Battery %1$s · Free %2$s · Thermal status %3$s</string>
+    <string name="end_session">End studio session</string>
+    <string name="different_script">Scripts differ. Transfer the selected script in Device Pairing for matching cues.</string>
+    <string name="apply_style">Apply reader settings to camera prompt</string>
+    <string name="retake_note">Keep the saved take and start a new one from the beginning?</string>
+    <string name="end_note">Disconnect both phones? Any active recording will continue on the camera until stopped locally.</string>
+    <string-array name="thermal_levels">
+        <item>Normal</item>
+        <item>Light</item>
+        <item>Moderate</item>
+        <item>Severe</item>
+        <item>Critical</item>
+        <item>Emergency</item>
+        <item>Shutdown</item>
+    </string-array>
+</resources>

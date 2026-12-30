@@ -33,6 +33,32 @@ class MovieStoreTest {
 
     private val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
     private val store = MovieStore(resolver)
+    @Test fun recoverySkipsLiveExportsAndRemovesAbandonedCopies() {
+        val owner = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        val copy = store.createExport(android.content.ContentValues().apply {
+            put(Media.DISPLAY_NAME, "CueLens_${java.util.UUID.randomUUID()}.mp4")
+            put(Media.RELATIVE_PATH, "Movies/CueLens/Exports")
+            put(Media.MIME_TYPE, "video/mp4")
+            put(Media.IS_PENDING, 1)
+        })
+        @Suppress("DEPRECATION")
+        fun exists(): Boolean {
+            val collection = Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
+            return resolver.query(android.provider.MediaStore.setIncludePending(collection), arrayOf(Media._ID),
+                "${Media._ID}=?", arrayOf(copy.uri.lastPathSegment!!), null)!!.use { it.moveToFirst() }
+        }
+        try {
+            copy.open().use { it.fileDescriptor.sync() }
+            store.recover(owner)
+            assertTrue(exists())
+            copy.releaseClaim()
+            store.recover(owner)
+            assertFalse(exists())
+        } finally {
+            copy.releaseClaim()
+            if (exists()) resolver.delete(copy.uri, null, null)
+        }
+    }
     @Test fun cancellationPreservesOriginalAndRemovesPendingCopy() {
         val source = store.create()
         val data = ByteArray(512 * 1024) { it.toByte() }

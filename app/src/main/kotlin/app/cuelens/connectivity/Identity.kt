@@ -103,6 +103,7 @@ internal class Trust(context: Context, name: String = "studio_v1") {
 internal fun handshake(socket: SSLSocket, client: Boolean): PairStreamHandle {
     socket.useClientMode = client
     socket.enabledProtocols = arrayOf("TLSv1.3")
+    socket.sslParameters = socket.sslParameters.apply { applicationProtocols = arrayOf("cuelens/2") }
     socket.soTimeout = 6_000
     socket.tcpNoDelay = true
     socket.startHandshake()
@@ -110,5 +111,6 @@ internal fun handshake(socket: SSLSocket, client: Boolean): PairStreamHandle {
 }
 
 internal class PairStreamHandle(val socket: SSLSocket) {
+    val controls = socket.applicationProtocol == "cuelens/2"
     val stream = app.cuelens.domain.PairStream(socket.inputStream, socket.outputStream)
 }

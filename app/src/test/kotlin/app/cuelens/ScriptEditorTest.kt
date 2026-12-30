@@ -6,6 +6,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ScriptEditorTest {
+    @Test fun strictUnicodeImports() {
+        val sample = "Welcome नमस्ते 🎬"
+        for (encoding in listOf(Charsets.UTF_16, Charsets.UTF_8)) {
+            assertEquals(sample, app.cuelens.data.ScriptDocuments.plainText(sample.toByteArray(encoding)))
+        }
+        org.junit.Assert.assertThrows(java.nio.charset.CharacterCodingException::class.java) {
+            app.cuelens.data.ScriptDocuments.plainText(byteArrayOf(-1, -2, 65))
+        }
+    }
     private val chapters = Organization(chapters = listOf(Chapter(0, "Start"), Chapter(6, "Next")))
 
     @Test fun insertionPreservesLaterChapter() {

@@ -97,7 +97,7 @@ class LibraryDeviceTest {
                 doc.writeTo(this)
             } finally { doc.close() }
         }.toByteArray()
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
+        if (ScriptDocuments.supportsPdf()) {
             assertTrue(extract(1, pdf("Testing")).contains("Testing"))
             assertEquals(R.string.pdf_scan, assertThrows(DocumentError::class.java) { extract(1, pdf("")) }.messageId)
         } else assertEquals(R.string.pdf_old, assertThrows(DocumentError::class.java) { extract(1, pdf("Test")) }.messageId)

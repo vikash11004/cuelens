@@ -1,0 +1,42 @@
+<resources>
+    <string name="follow_camera">Sincronizar con la cámara</string>
+    <string name="session_ended">Sesión de estudio terminada.</string>
+    <string name="take_paused">Grabación en pausa</string>
+    <string name="pause_failed">No se puede pausar o reanudar. Detén para guardar la toma.</string>
+    <string name="allow_control">Dar control</string>
+    <string name="allow_detail">¿Permitir que este lector inicie, pause, detenga o repita tomas, cambie la calidad y el texto y cierre la sesión? La cámara con guion comparte posición y huella del guion. El permiso caduca al salir de la cámara.</string>
+    <string name="control_active">Control activo</string>
+    <string name="lock_camera">Quitar control</string>
+    <string name="open_on_camera">Abre la cámara en el otro teléfono</string>
+    <string name="approval_needed">Autoriza el control en la cámara</string>
+    <string name="resolve_mic">Revisa el micro o elige vídeo sin audio</string>
+    <string name="preparing_camera">Cámara no lista</string>
+    <string name="remote_saved">Toma guardada</string>
+    <string name="remote_check">Revisa la toma en la cámara</string>
+    <string name="remote_failed">Comprueba el error de grabación en la cámara</string>
+    <string name="remote_ready">Cámara lista</string>
+    <string name="wait_camera">Esperando al estudio. Usa la versión 0.6 o posterior en ambos teléfonos.</string>
+    <string name="lost_camera">Estado desconocido. Comprueba la cámara antes de salir.</string>
+    <string name="resume_take">Continuar vídeo</string>
+    <string name="pause_take">Pausar vídeo</string>
+    <string name="retake">Repetir</string>
+    <string name="sending_command">Esperando confirmación…</string>
+    <string name="unknown_command">Sin confirmación. Revisa la cámara.</string>
+    <string name="rejected_command">Solicitud rechazada. Revisa la cámara e inténtalo de nuevo.</string>
+    <string name="remote_studio">Controles de cámara</string>
+    <string name="camera_health">Batería %1$s · Libre %2$s · Estado térmico %3$s</string>
+    <string name="end_session">Cerrar sesión de estudio</string>
+    <string name="different_script">Los guiones difieren. Envía el guion desde Vincular dispositivos para sincronizarlos.</string>
+    <string name="apply_style">Aplicar ajustes al guion de la cámara</string>
+    <string name="retake_note">¿Conservar la toma y empezar otra desde el principio?</string>
+    <string name="end_note">¿Desconectar ambos teléfonos? La grabación activa continuará hasta que la detengas en la cámara.</string>
+    <string-array name="thermal_levels">
+        <item>Normal</item>
+        <item>Leve</item>
+        <item>Moderado</item>
+        <item>Grave</item>
+        <item>Crítico</item>
+        <item>Emergencia</item>
+        <item>Apagado</item>
+    </string-array>
+</resources>

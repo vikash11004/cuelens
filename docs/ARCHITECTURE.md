@@ -1,4 +1,20 @@
-# CueLens architecture · Phase 05
+# CueLens architecture · Phase 06
+
+## Recovery and bounded work in 0.6.1
+
+MovieStore serializes MediaStore inserts and recovery claims for both original recordings and exports. The app only cleans pending copies in the Exports subfolder with the matching owner and generated filename. Published rows are read through a read-only descriptor for last-take restoration. Original pending recordings keep their independent salvage path.
+
+Edits map chapter offsets and the current reading word through the same text change. Draft checkpoints wait for long-script segmentation. Search fetches eight encrypted rows per query and checks cancellation between decryptions. The prompt uses temporary pane-dependent font limits and retains the saved size.
+
+The pairing inbox holds four offers in memory. A full inbox defers the next receipt, leaving that transfer on its sender. Retries are spaced three seconds apart. Heartbeats and controls keep their ordinary cadence. A failed quality bind attempts to restore the previous validated mode.
+
+## Phase 06 · Dual-device recording
+
+The camera screen binds a StudioCamera adapter only during its resumed lifecycle. Pairing establishes identity. A separate local dialog grants control to the current reader session. StudioControl owns the volatile grant and pending command. The adapter reads the current camera and writer state on Main, validates against the bound lens, audio choice, permissions, open dialogs and resource limits, and routes commands through the same engine as local actions. The reader cannot instantiate a camera, request permissions or enable audio remotely.
+
+The [protocol](STUDIO_PROTOCOL.md) preserves Phase 05 pairing and adds negotiated control frames. The domain Director serializes authorization, freshness checks and command execution on Main. Socket I/O stays on the link coroutine. Each socket has a fresh command namespace. Reader and camera sessions retain the script transfer receipts over a reconnect. The command queue is cleared. Neither link cancellation nor a lost acknowledgment calls stop on a running writer. Remote countdown authorization is checked again before starting the camera.
+
+CameraX Start, Pause, Resume and Finalize callbacks drive the camera state. A pending pause does not advance the control state. Paused takes retain their descriptor, orientation lock, resource monitor and local stop. The remote reader uses four monotonic timestamps to estimate the countdown and the age of duration reports. The existing frame clock interpolates motion locally. A matching combined prompt supplies fractional words. Professional Camera uses elapsed media time and the reader’s WPM. Reader brightness and volume keys remain local. A retake uses a fresh MediaStore transaction after publication.
 
 ## Phase 05 · Local connectivity
 
@@ -6,7 +22,7 @@ The activity owns a StudioModel through the existing ViewModel factory. Home obs
 
 The [wire specification](STUDIO_PROTOCOL.md) describes the binary framing, signed challenges and JSON snapshot. Domain code validates private IPv4 endpoints, QR invitations, message sizes, sequence numbers, proof transcripts, deadlines and duplicate handling. Android adapters own NSD, route selection, TLS, Android Keystore keys and app-private trust records. LocalLan prefers a matching Wi-Fi Network for outbound sockets and supports a directly attached hotspot interface without rebinding the process. Discovery never establishes identity.
 
-PairQr uses CameraX image analysis and local ZXing decoding while the scanner is open. It releases its camera on disposal. No camera or microphone permission is needed to enter the details manually. The camera UI publishes its local recording flag to the link. No network handler has access to the recording engine or encoder. An incoming snapshot stays in memory until the user accepts it on the pairing screen. PromptModel then saves a local copy through the Phase 04 repository. The connection strip is outside the video surface.
+PairQr uses CameraX image analysis and local ZXing decoding while the scanner is open. It releases its camera on disposal. No camera or microphone permission is needed to enter the details manually. The v1 link publishes a local recording flag. Control requests in v2 go through the session and camera adapter described above. An incoming snapshot stays in memory until the user accepts it on the pairing screen. PromptModel then saves a local copy through the Phase 04 repository. The connection strip is outside the video surface.
 
 ## Phase 04 · Local script library
 
@@ -53,7 +69,7 @@ The JVM module `:domain` has no Android or UI dependencies. It defines appearanc
 | engine | DeviceFiles, camera binding, orientation, recording, monitoring, publication and export |
 | feature | Home, camera and teleprompter UI, script editor, settings and availability explanations |
 
-The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Speech and remote camera controls remain outside this phase.
+The packages inside the app are organizational boundaries. Only the domain boundary is enforced by Gradle. The camera destination creates its engine after permission is granted. Home never initializes the camera. Speech following remains outside this phase.
 
 ## State and recovery
 
@@ -80,7 +96,7 @@ The camera screen owns CameraEngine, a lifecycle-scoped controller with a StateF
 1. CameraCatalog examines the CameraX provider on IO. For each front and rear ID, it reads Camera2 private stream sizes, frame durations, autofocus and CameraX exposure ranges. It probes the Android default encoder for each advertised video MIME and releases it. The diagnostics panel distinguishes installed encoders, raw stream data, validated options, runtime rejections and the current session.
 2. VideoPolicy uses matching SDR quality, size, surface format, bitrate, rate and session checks. Regular sessions use the rate ranges returned for preview plus VideoCapture. A fixed range wins over a variable range at the same upper rate. Camera2 frame duration and published performance points can rule out a pairing. Unreported performance points limit automatic selection to 30 fps or below. Hardware and confirmed throughput come first, then resolution, proximity to 30 fps and AVC for ties. The UI displays the selected combination. Only automatic selection can try another profile on a bind failure.
 3. CameraX binds Preview and VideoCapture to the same lifecycle and lens. PreviewView owns a dedicated viewfinder surface. Recorder uses its own codec input and muxes video and optional AAC. There is no UI frame source. Tap coordinates go through PreviewView’s metering point factory, zoom uses the bound camera range. Capture rotation stays fixed while the viewfinder follows the display. A separate dark control layout moves beside the preview in wide windows and stays in the largest usable pane on a separating fold.
-4. A main-thread Take serializes Idle, Countdown, Starting, Recording and Finalizing. A monotonic deadline drives countdown. CameraX statistics drive elapsed time and signal microphone interruptions. Back stops an active take. Pausing also unbinds only the owned session. Storage and thermal checks run before recording and every second during capture. The low-space warning covers the last estimated minute above a reserve of at least 64 MiB or ten seconds of target data. The descriptor also has a file-size limit.
+4. A main-thread Take serializes Idle, Countdown, Starting, Recording, Paused and Finalizing. A monotonic deadline drives countdown. CameraX statistics drive elapsed time and signal microphone interruptions. Back stops an active take. An activity lifecycle pause stops capture and unbinds only the owned session. A video pause retains it. Storage and thermal checks run before recording and every second during capture. The low-space warning covers the last estimated minute above a reserve of at least 64 MiB or ten seconds of target data. The descriptor also has a file-size limit.
 5. MovieStore creates a unique pending MP4 on the primary shared volume. The CameraX descriptor is duplicated on start. Finalize triggers an IO check for readable samples, dimensions, MIME and requested AAC. Empty rows are removed. Playable video with a discrepancy is published with a warning. Unverified nonempty data stays pending. A failed publish can be retried in the same screen. For clips of at least two seconds with frame-count metadata, throughput below 90% of the lower target excludes that mode from later automatic choices for 24 hours. It remains manually selectable with a warning.
 
 ## Phase 01 reliability changes

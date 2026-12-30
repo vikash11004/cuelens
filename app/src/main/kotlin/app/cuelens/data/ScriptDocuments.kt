@@ -23,6 +23,12 @@ internal object ScriptDocuments {
     val types = arrayOf(TXT, PDF, DOCX)
     private const val MAX = 8 * 1024 * 1024
 
+    internal fun plainText(bytes: ByteArray): String {
+        val bom = if (bytes.size < 2) 0 else java.nio.ByteBuffer.wrap(bytes).short.toInt() and 65535
+        val charset = if (bom == 0xfeff || bom == 0xfffe) Charsets.UTF_16 else Charsets.UTF_8
+        return charset.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")
+    }
+
     private fun limited(input: InputStream, max: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(8192)
@@ -73,34 +79,47 @@ internal object ScriptDocuments {
         return name.substringBeforeLast('.').take(160) to extract(context, actual!!, bytes)
     }
 
+    fun supportsPdf() = Build.VERSION.SDK_INT >= 35 || (Build.VERSION.SDK_INT >= 31 &&
+        android.os.ext.SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13)
+
+    private fun pages(count: Int, text: (Int) -> List<String>) = buildString {
+        if (count > 150) throw DocumentError(R.string.import_limit)
+        repeat(count) { index ->
+            for (block in text(index)) {
+                if (block.length >= 100_000 - length) throw DocumentError(R.string.import_limit)
+                appendLine(block)
+            }
+        }
+        if (isBlank()) throw DocumentError(R.string.pdf_scan)
+    }
+
+    // Isolate extension-only classes from the verifier on Android 10 and 11.
+    private object ExtendedPdf {
+        @androidx.annotation.RequiresExtension(extension = Build.VERSION_CODES.S, version = 13)
+        fun read(file: ParcelFileDescriptor) = android.graphics.pdf.PdfRendererPreV(file).use { pdf ->
+            pages(pdf.pageCount) { i -> pdf.openPage(i).use { page -> page.textContents.map { it.text } } }
+        }
+    }
+
     fun extract(context: Context, type: String, bytes: ByteArray): String {
         require(bytes.size in 1..MAX)
         return validate(when (type) {
-            TXT -> bytes.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF").also {
+            TXT -> plainText(bytes).also {
                 require(!it.startsWith("%PDF-"))
             }
             DOCX -> docx(bytes)
             PDF -> {
                 require(bytes.size > 8 && bytes.decodeToString(0, 5) == "%PDF-")
-                if (Build.VERSION.SDK_INT < 35) throw DocumentError(R.string.pdf_old)
+                if (!supportsPdf()) throw DocumentError(R.string.pdf_old)
                 val temp = File.createTempFile("pages", ".pdf", context.cacheDir)
                 try {
                     temp.writeBytes(bytes)
                     ParcelFileDescriptor.open(temp, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-                        PdfRenderer(descriptor).use { pdf ->
-                            if (pdf.pageCount > 150) throw DocumentError(R.string.import_limit)
-                            buildString {
-                                repeat(pdf.pageCount) { i ->
-                                    pdf.openPage(i).use { page ->
-                                        for (block in page.textContents) {
-                                            appendLine(block.text)
-                                            if (length > 100_000) throw DocumentError(R.string.import_limit)
-                                        }
-                                    }
-                                }
-                                if (isBlank()) throw DocumentError(R.string.pdf_scan)
-                            }
-                        }
+                        if (Build.VERSION.SDK_INT >= 35) PdfRenderer(descriptor).use { pdf ->
+                            pages(pdf.pageCount) { i -> pdf.openPage(i).use { page -> page.textContents.map { it.text } } }
+                        } else if (Build.VERSION.SDK_INT >= 31 &&
+                            android.os.ext.SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13) ExtendedPdf.read(descriptor)
+                        else throw DocumentError(R.string.pdf_old)
                     }
                 } finally {
                     check(temp.delete())

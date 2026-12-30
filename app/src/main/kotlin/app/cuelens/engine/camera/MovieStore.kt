@@ -46,6 +46,7 @@ internal class MovieStore(private val resolver: ContentResolver) {
     // and claim rows in-process so another screen cannot reclaim a live or finalizing take.
     companion object {
         private val active = mutableSetOf<Uri>()
+        private const val EXPORTS = "Movies/CueLens/Exports/"
         private val filename = Regex("""CueLens_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.mp4""")
     }
 
@@ -74,10 +75,10 @@ internal class MovieStore(private val resolver: ContentResolver) {
     }
 
     @Suppress("DEPRECATION") // API 29 has no QUERY_ARG_MATCH_PENDING.
-    private fun abandoned(owner: String, only: Uri?): List<PendingMovie> = synchronized(active) {
+    private fun abandoned(owner: String, only: Uri?, path: String = "Movies/CueLens/"): List<PendingMovie> = synchronized(active) {
         val columns = arrayOf(Media._ID, Media.DISPLAY_NAME)
         val selection = "${Media.OWNER_PACKAGE_NAME}=? AND ${Media.RELATIVE_PATH}=? AND ${Media.IS_PENDING}=1"
-        val args = arrayOf(owner, "Movies/CueLens/")
+        val args = arrayOf(owner, path)
         val cursor = if (Build.VERSION.SDK_INT >= 30) {
             resolver.query(collection, columns, Bundle().apply {
                 putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_ONLY)
@@ -94,6 +95,40 @@ internal class MovieStore(private val resolver: ContentResolver) {
         (found - active).filter { only == null || it == only }.map(::claim)
     }
 
+    fun createExport(values: ContentValues): PendingMovie = synchronized(active) {
+        claim(resolver.insert(collection, values) ?: throw IOException("MediaStore insert"))
+    }
+
+    private fun cleanCopies(owner: String): Boolean {
+        var success = true
+        for (copy in abandoned(owner, null, EXPORTS)) {
+            try {
+                val selection = "${Media.IS_PENDING}=1 AND ${Media.RELATIVE_PATH}=? AND ${Media.OWNER_PACKAGE_NAME}=?"
+                if (resolver.delete(copy.uri, selection, arrayOf(EXPORTS, owner)) != 1) success = false
+            } catch (_: RuntimeException) {
+                success = false
+            } finally {
+                copy.releaseClaim()
+            }
+        }
+        return success
+    }
+
+    // Use the published row itself as the index. Never persist a filename or a stale URI.
+    private fun latest(owner: String): Movie? {
+        val columns = arrayOf(Media._ID, Media.DISPLAY_NAME)
+        val where = "${Media.OWNER_PACKAGE_NAME}=? AND ${Media.RELATIVE_PATH}=? AND ${Media.IS_PENDING}=0"
+        val order = "${Media.DATE_ADDED} DESC, ${Media._ID} DESC"
+        checkNotNull(resolver.query(collection, columns, where, arrayOf(owner, "Movies/CueLens/"), order)).use {
+            while (it.moveToNext()) {
+                if (!filename.matches(it.getString(1).orEmpty())) continue
+                val uri = ContentUris.withAppendedId(collection, it.getLong(0))
+                return PendingMovie(resolver, uri) {}.published()
+            }
+        }
+        return null
+    }
+
     fun recover(owner: String, only: Uri? = null): Recovery {
         val rows = try { abandoned(owner, only) } catch (_: RuntimeException) { return Recovery(failed = true) }
         var latest: Movie? = null
@@ -107,6 +142,12 @@ internal class MovieStore(private val resolver: ContentResolver) {
                 Publication.Empty -> Unit
                 else -> { saved++; latest = row.movie }
             }
+        }
+        if (only == null) try {
+            if (!cleanCopies(owner)) failed = true
+            latest = latest(owner) ?: latest
+        } catch (_: Exception) {
+            failed = true
         }
         return Recovery(saved, latest, incomplete, failed)
     }
@@ -157,6 +198,12 @@ internal class PendingMovie(
 
     @androidx.annotation.VisibleForTesting
     internal fun abandonForTest() = release()
+    internal fun releaseClaim() = release()
+
+    internal fun published(): Movie {
+        checkNotNull(resolver.openFileDescriptor(uri, "r")).use { inspect(it, null, false, null, false) }
+        return checkNotNull(movie)
+    }
 
     fun open(): ParcelFileDescriptor = resolver.openFileDescriptor(uri, "rw")
         ?: throw IOException("MediaStore open")
@@ -193,7 +240,8 @@ internal class PendingMovie(
         }
     }
 
-    private fun inspect(file: ParcelFileDescriptor, mode: VideoMode?, audio: Boolean, expected: Framing?): Publication {
+    private fun inspect(file: ParcelFileDescriptor, mode: VideoMode?, audio: Boolean, expected: Framing?,
+        verifyDecode: Boolean = true): Publication {
         val reader = MediaExtractor()
         try {
             reader.setDataSource(file.fileDescriptor)
@@ -232,7 +280,7 @@ internal class PendingMovie(
                 }
             }
             if (video == null) return Publication.Unverified
-            if (mode == null && !canDecode(file)) return Publication.Unverified
+            if (verifyDecode && mode == null && !canDecode(file)) return Publication.Unverified
             movie = Movie(uri, frame, videoMime, video.durationUs, file.statSize, sample?.fps, sound != null,
                 frame == null || expected?.matches(frame) == false)
             timingWarning = sound?.let { video.differsFrom(it) } == true

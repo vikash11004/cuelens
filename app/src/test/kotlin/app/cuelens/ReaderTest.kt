@@ -6,6 +6,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReaderTest {
+    @Test fun manualOverrideSurvivesHeartbeatsUntilResync() {
+        val reader = Reader(ReadingClock(100))
+        reader.sync(Stage.Recording)
+        reader.follow(5.0, true, reset = true)
+        reader.pause()
+        reader.seek(11.0)
+        reader.follow(8.0, true)
+        assertFalse(reader.playing)
+        assertEquals(11.0, reader.word, 0.0)
+        reader.follow(13.0, true, reset = true)
+        assertTrue(reader.playing)
+        assertEquals(13.0, reader.word, 0.0)
+        reader.sync(Stage.Paused)
+        reader.follow(15.0, false)
+        assertEquals(15.0, reader.word, 0.0)
+        assertFalse(reader.playing)
+    }
+
     @Test fun countdownStartsOnceAndResumeDoesNotRepeatIt() {
         val reader = Reader(ReadingClock(80))
         reader.toggle(3)

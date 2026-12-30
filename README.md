@@ -1,10 +1,14 @@
 # CueLens for Android
 
+Version 0.6.1 improves last-take recovery, interrupted exports, reader positioning, document import and queued script transfers. See the [Phase 06 follow-up](docs/PHASE_06_HARDENING.md) and [remaining limitations](docs/KNOWN_LIMITATIONS.md).
+
+Version 0.6.0 adds [dual-device recording](docs/PHASE_06_REPORT.md). Pair two phones, choose or transfer a script, then open the camera on A and the teleprompter on B. On A choose **Allow control** and verify the reader identity. On B tap the camera status to see battery, storage, thermal status, countdown and available quality options. Record, pause, resume and stop from B. Wait for the save result before choosing **Retake**. **Disconnect** leaves an active recording running on A. See [the complete two-phone walkthrough](docs/TESTING.md#phase-06-dual-device-recording).
+
 Version 0.5.0 adds [offline dual-device pairing](docs/PHASE_05_REPORT.md). Install the same APK on both devices. Join one private Wi-Fi network or hotspot, open **Device Pairing** on both and choose complementary roles. Scan the camera QR from the reader or enter the details manually. Compare the identities and approve on the camera. Send the selected script and settings, then choose **Save copy and apply settings** on the other device. See [two-device testing](docs/TESTING.md#phase-05-two-device-pairing) and the [versioned protocol](docs/STUDIO_PROTOCOL.md). Recording remains local. No internet service or account is needed.
 
 Version 0.4.0 adds the [local script library](docs/PHASE_04_REPORT.md). Open **Scripts** to edit the last selection. Use **Script library** to search, filter, restore or launch a script directly. **Tools** contains organization, chapter, duplication, import and TXT export actions. The editor saves automatically. See the [manual checks](docs/TESTING.md#phase-04-local-scripts) for supported formats and the [limitations](docs/KNOWN_LIMITATIONS.md) before importing documents.
 
-Version 0.3.0 adds the [Phase 03 teleprompter](docs/PHASE_03_REPORT.md). Open **Scripts**, type or paste text and choose **Read full screen** or **Record with script**. Both studio modes reopen the selected script at its saved position. Tap the WPM button to set speed, text, guide, mirrors, brightness, countdown, volume controls and three presets. Drag the text to pause and scroll. The round arrow returns to the start.
+Version 0.3.0 adds the [Phase 03 teleprompter](docs/PHASE_03_REPORT.md). Open **Scripts**, type or paste text and choose **Read full screen** or **Record with script**. Both studio modes reopen the selected script at its saved position. Tap the WPM button to set speed, text, guide, mirrors, brightness, countdown, volume controls and twelve presets. Drag the text to pause and scroll. The round arrow returns to the start.
 
 In Camera and Teleprompter, use the top-left handle to move the script close to the lens and the lower-right handle to resize it. Play rehearses. Record starts scrolling when recording starts. Pause and restart affect only the script. Stop finalizes video. See the [testing guide](docs/TESTING.md#phase-03-teleprompter) before using it for a take.
 

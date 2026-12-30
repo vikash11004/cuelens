@@ -143,6 +143,7 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
     }
     val ask = mic.access != Access.Granted
     val sound = audio && ui.catalog?.audioAvailable == true
+    BindStudioCamera(studio, engine, prompts, sound, !ask, panel != null)
     val switchLabel = stringResource(R.string.switch_lens)
     val optionsLabel = stringResource(R.string.video_options)
     val close: () -> Unit = { panel = null }
@@ -174,6 +175,8 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                         }
                         val time = take.elapsedSeconds
                         val title = when (take.stage) {
+                            Stage.Paused -> stringResource(R.string.take_paused) + String.format(Locale.ROOT,
+                                "  %02d:%02d", time / 60, time % 60)
                             Stage.Finalizing -> stringResource(R.string.saving)
                             Stage.Starting -> stringResource(R.string.waiting)
                             Stage.Recording -> String.format(Locale.ROOT, "●  %02d:%02d:%02d",
@@ -187,7 +190,13 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                         } else Text(title, Modifier.weight(1f), textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.titleMedium,
                             color = if (take.stage == Stage.Recording) MaterialTheme.colorScheme.primary else Color.White)
-                        IconButton(onClick = { panel = Panel.Diagnostics }, enabled = idle) {
+                        if (take.stage == Stage.Paused || take.stage == Stage.Recording) {
+                            val paused = take.stage == Stage.Paused
+                            TextButton(onClick = { engine.writer.changePause(!paused) },
+                                enabled = !take.changingPause && (paused || !take.pauseFailed)) {
+                                Text(stringResource(if (paused) R.string.resume_prompt else R.string.pause_prompt))
+                            }
+                        } else IconButton(onClick = { panel = Panel.Diagnostics }, enabled = idle) {
                             Icon(painterResource(R.drawable.info), stringResource(R.string.diagnostics))
                         }
                     }
@@ -231,7 +240,7 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                                         if (lenses.size > 1) " ↻" else "")
                                 }
                             }
-                            if (prompts != null) PromptControls(prompts, take.stage, edit)
+                            if (prompts != null) PromptControls(prompts, take.stage, edit = edit)
                             val config = ui.mode?.let { mode ->
                                 "${ui.output?.display?.ratio.orEmpty()}  ·  ${mode.summary}"
                             } ?: stringResource(R.string.video_options)
@@ -381,6 +390,7 @@ private fun BoxScope.Viewfinder(engine: CameraEngine, view: PreviewView, ui: Cam
         else -> null
     }
     val notices = listOfNotNull(warning, ui.issue?.message, take.issue?.message,
+        R.string.pause_failed.takeIf { take.pauseFailed },
         R.string.audio_muted.takeIf { audio && take.muted },
         R.string.audio_quiet.takeIf { take.quiet && !take.muted },
         R.string.track_timing.takeIf { take.timingWarning },

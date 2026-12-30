@@ -248,7 +248,7 @@ internal class CameraEngine(
         )
     }
 
-    fun record(audio: Boolean, seconds: Int) {
+    fun record(audio: Boolean, seconds: Int, allowed: () -> Boolean = { true }) {
         val video = streams?.video ?: return
         val mode = ui.mode ?: return
         if (!resumed || !ui.streaming || mode in ui.rejected || writer.state.value.stage != Stage.Idle) return
@@ -257,7 +257,7 @@ internal class CameraEngine(
             return
         }
         updateVideoRotation()
-        writer.record(video, mode, audio, seconds, ui.output ?: return)
+        writer.record(video, mode, audio, seconds, ui.output ?: return, allowed)
     }
 
     fun focus(x: Float, y: Float) {

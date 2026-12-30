@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^emulator-[0-9]+$')][string]$Camera,
-    [Parameter(Mandatory)][ValidatePattern('^emulator-[0-9]+$')][string]$Reader
+    [Parameter(Mandatory)][ValidatePattern('^emulator-[0-9]+$')][string]$Reader,
+    [switch]$SyntheticRecording
 )
 $ErrorActionPreference = 'Stop'
 if ($Camera -eq $Reader) { throw 'Choose two different emulators.' }
@@ -13,7 +14,8 @@ $run = [Guid]::NewGuid().ToString('N')
 
 function Start-StudioCheck([string]$Serial, [string]$Side) {
     $path = Join-Path $logs "$run-$Side.log"
-    $arguments = "-s $Serial shell am instrument -w -e class app.cuelens.StudioDeviceTest#twoInstallations -e side $Side app.cuelens.test/androidx.test.runner.AndroidJUnitRunner"
+    $test = if ($SyntheticRecording) { "RemoteCaptureTest -e synthetic yes -e allowTestRecording yes" } else { "StudioDeviceTest#twoInstallations" }
+    $arguments = "-s $Serial shell am instrument -w -e class app.cuelens.$test -e side $Side app.cuelens.test/androidx.test.runner.AndroidJUnitRunner"
     Start-Process -FilePath $adb -ArgumentList $arguments -WindowStyle Hidden -PassThru -RedirectStandardOutput $path -RedirectStandardError "$path.err"
 }
 
@@ -47,7 +49,7 @@ try {
     $key = $null
 }
 foreach ($process in @($cameraTest, $readerTest)) {
-    if (!$process.WaitForExit(110000)) { throw "Instrumentation timeout. Inspect logs for run $run" }
+    if (!$process.WaitForExit(180000)) { throw "Instrumentation timeout. Inspect logs for run $run" }
     $process.WaitForExit() # Flush asynchronous stdout and stderr before reading the results.
 }
 # Let Android finish stopping the instrumentation process before the next role swap.
@@ -56,7 +58,8 @@ foreach ($side in @('camera','reader')) {
     $result = Get-Content -Raw (Join-Path $logs "$run-$side.log")
     Write-Output $result
     if ($result -notmatch 'OK \(1 test\)') { throw "The $side test failed." }
-    if ($side -eq 'reader' -and $result -notmatch 'mDNS endpoint match = true') {
+    if ($SyntheticRecording -and $result -notmatch 'studio capture passed') { throw "Test did not complete. Inspect logs for run $run" }
+    if (!$SyntheticRecording -and $side -eq 'reader' -and $result -notmatch 'mDNS endpoint match = true') {
         Write-Warning 'Automatic discovery did not match within eight seconds. Check the network multicast policy.'
     }
 }

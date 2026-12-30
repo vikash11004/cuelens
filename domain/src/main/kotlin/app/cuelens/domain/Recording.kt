@@ -94,7 +94,7 @@ object VideoPolicy {
         )
 }
 
-enum class Stage { Idle, Countdown, Starting, Recording, Finalizing }
+enum class Stage { Idle, Countdown, Starting, Recording, Paused, Finalizing }
 
 // A new take is possible only after the output transaction for the last one has finished.
 class Take {
@@ -104,9 +104,11 @@ class Take {
     fun countdown() = move(Stage.Idle, Stage.Countdown)
     fun start() = move(Stage.Countdown, Stage.Starting)
     fun started() = move(Stage.Starting, Stage.Recording)
+    fun paused() = move(Stage.Recording, Stage.Paused)
+    fun resumed() = move(Stage.Paused, Stage.Recording)
     fun stop(): Boolean = when (stage) {
         Stage.Countdown -> move(Stage.Countdown, Stage.Idle)
-        Stage.Starting, Stage.Recording -> move(stage, Stage.Finalizing)
+        Stage.Starting, Stage.Recording, Stage.Paused -> move(stage, Stage.Finalizing)
         else -> false
     }
 

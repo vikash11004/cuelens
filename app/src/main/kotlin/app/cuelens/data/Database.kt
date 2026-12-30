@@ -16,22 +16,25 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
 data class Chapter(val offset: Int, val name: String)
+
+internal class TextEdit(before: String, after: String) {
+    private val start = before.commonPrefixWith(after).length
+    private val end = before.length - before.substring(start).commonSuffixWith(after.substring(start)).length
+    private val shift = after.length - before.length
+    fun map(offset: Int) = when {
+        offset == 0 || offset < start -> offset
+        offset >= end -> offset + shift
+        else -> start
+    }
+}
 data class Organization(
     val folder: String = "", val category: String = "", val favorite: Boolean = false,
     val chapters: List<Chapter> = emptyList(),
 ) {
     fun rebase(before: String, after: String): Organization {
         if (before == after || chapters.isEmpty()) return this
-        val start = before.commonPrefixWith(after).length
-        val suffix = before.substring(start).commonSuffixWith(after.substring(start)).length
-        return copy(chapters = chapters.map {
-            val offset = when {
-                it.offset == 0 || it.offset < start -> it.offset
-                it.offset >= before.length - suffix -> it.offset + after.length - before.length
-                else -> start
-            }
-            it.copy(offset = offset)
-        })
+        val edit = TextEdit(before, after)
+        return copy(chapters = chapters.map { it.copy(offset = edit.map(it.offset)) })
     }
 }
 
@@ -83,6 +86,9 @@ abstract class ScriptDao {
 
     @Query("SELECT id FROM scripts ORDER BY modifiedAtMillis DESC")
     abstract suspend fun ids(): List<String>
+
+    @Query("SELECT * FROM scripts WHERE id IN (:ids) ORDER BY modifiedAtMillis DESC")
+    abstract suspend fun batch(ids: List<String>): List<StoredScript>
 
     @Query("DELETE FROM scripts WHERE id = :id")
     abstract suspend fun delete(id: String)

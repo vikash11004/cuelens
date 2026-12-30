@@ -25,6 +25,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.cuelens.domain.StudioRole
 import app.cuelens.*
 import app.cuelens.R
 import app.cuelens.core.*
@@ -65,7 +67,15 @@ internal fun PromptScreen(
         CameraScreen(permissions, posture, ::leave, model) { editor = true }
     } else {
         CueTheme(isDark = true) {
-            PromptSession(model)
+            val studio = (LocalActivity.current as MainActivity).studio
+            val link by studio.state.collectAsStateWithLifecycle()
+            val paired = link.role == StudioRole.Reader && link.peer != null
+            val control by studio.control.state.collectAsStateWithLifecycle()
+            val remote = control.view.takeIf { paired }
+            val stage = remote?.camera?.stage ?: Stage.Idle
+            var sync by remember(model.reader) { mutableIntStateOf(0) }
+            val speed = followCamera(model, remote, sync)
+            PromptSession(model, stage, followSpeed = speed)
             var hide by rememberSaveable { mutableStateOf(false) }
             ReaderBars(hide)
             CompositionLocalProvider(LocalContentColor provides Color.White) {
@@ -80,12 +90,16 @@ internal fun PromptScreen(
                         Box(Modifier.fillMaxWidth().weight(1f)) {
                             PromptCanvas(model, Modifier.fillMaxSize().testTag("script-page"))
                             Countdown(model.reader.countdown, Modifier.align(Alignment.Center))
+                            RemoteCountdown(remote, Modifier.align(Alignment.Center))
                             if (hide) TextButton(onClick = { hide = false }, modifier = Modifier.align(Alignment.BottomEnd),
                                 colors = ButtonDefaults.textButtonColors(containerColor = Color.Black.copy(alpha = .75f))) {
                                 Text(stringResource(R.string.show_controls))
                             }
                         }
-                        if (!hide) PromptControls(model, Stage.Idle) { editor = true }
+                        if (paired) RemoteBar(studio, model)
+                        if (!hide) PromptControls(model, stage, speed, if (paired) ({ sync++ }) else null) {
+                            editor = true
+                        }
                     }
                 }
             }

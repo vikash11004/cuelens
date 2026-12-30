@@ -20,9 +20,9 @@
     <string name="export_script">Exportar TXT</string>
     <string name="export_ok">Archivo guardado</string>
     <string name="export_error">No se pudo escribir el archivo.</string>
-    <string name="import_error">No se puede leer. Elige un TXT UTF-8, PDF o DOCX válido con texto.</string>
+    <string name="import_error">No se puede leer. Elige un TXT UTF-8/UTF-16, PDF o DOCX válido con texto.</string>
     <string name="import_limit">Máximo 8 MiB, 150 páginas PDF y 100.000 caracteres.</string>
-    <string name="pdf_old">Para extraer texto PDF se requiere Android 15 o posterior. Pega el texto o importa un TXT.</string>
+    <string name="pdf_old">Este sistema no permite extraer texto PDF. Pega el texto o importa TXT o DOCX.</string>
     <string name="pdf_scan">PDF sin texto legible. Las imágenes requieren OCR antes de importar.</string>
     <string name="chapter_list">Capítulos</string>
     <string name="chapter_name">Nombre del capítulo</string>

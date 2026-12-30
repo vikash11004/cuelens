@@ -37,15 +37,22 @@ internal class Exchange {
     private var toSend = ""
     private var data = ""
     private var ack = ""
+    private var retryAt = 0L
     private val receipts = mutableMapOf<String, Receipts>()
     @Synchronized fun enqueue(snapshot: Snapshot) {
         check(toSend.isEmpty())
         data = snapshot.encode()
+        retryAt = 0
         toSend = "$epoch.${++next}"
     }
-    @Synchronized fun fields(status: String) = listOf(ack, toSend, data, status)
+    @Synchronized fun fields(status: String, now: Long = android.os.SystemClock.elapsedRealtime()): List<String> {
+        // A full inbox withholds its receipt. Keep control traffic independent of large retries.
+        if (toSend.isEmpty() || now < retryAt) return listOf(ack, "", "", status)
+        retryAt = now + 3000
+        return listOf(ack, toSend, data, status)
+    }
 
-    @Synchronized fun receive(fields: List<String>, delivered: () -> Unit): Snapshot? {
+    @Synchronized fun receive(fields: List<String>, room: Boolean = true, delivered: () -> Unit): Snapshot? {
         val (confirmation, id, text) = fields
         require(confirmation.length <= 64 && id.length <= 64 && text.isEmpty() == id.isEmpty())
         if (confirmation.isNotEmpty() && confirmation == toSend) {
@@ -53,7 +60,7 @@ internal class Exchange {
             toSend = ""
             delivered()
         }
-        if (id.isEmpty()) return null
+        if (id.isEmpty() || !room) return null
         val source = id.substringBefore('.')
         require(source.matches(Regex("[A-Za-z0-9_-]{43}")) && (source in receipts || receipts.size < 32))
         val number = id.substringAfter('.').toLong()

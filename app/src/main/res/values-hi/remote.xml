@@ -1,0 +1,42 @@
+<resources>
+    <string name="follow_camera">कैमरे से सिंक करें</string>
+    <string name="session_ended">स्टूडियो सत्र समाप्त हुआ।</string>
+    <string name="take_paused">रिकॉर्डिंग रुकी है</string>
+    <string name="pause_failed">रोकना या फिर चलाना उपलब्ध नहीं है। टेक सहेजने के लिए रिकॉर्डिंग बंद करें।</string>
+    <string name="allow_control">नियंत्रण दें</string>
+    <string name="allow_detail">इस रीडर को रिकॉर्डिंग शुरू करने, रोकने, दोहराने, गुणवत्ता और प्रॉम्प्ट सेटिंग बदलने और सत्र समाप्त करने दें? स्क्रिप्ट वाला कैमरा पढ़ने की स्थिति और स्क्रिप्ट फ़िंगरप्रिंट भी साझा करता है। कैमरा छोड़ने पर अनुमति समाप्त हो जाती है।</string>
+    <string name="control_active">रिमोट चालू</string>
+    <string name="lock_camera">नियंत्रण हटाएँ</string>
+    <string name="open_on_camera">दूसरे फ़ोन पर कैमरा खोलें</string>
+    <string name="approval_needed">कैमरे पर नियंत्रण की अनुमति दें</string>
+    <string name="resolve_mic">कैमरे पर माइक जाँचें या मूक वीडियो चुनें</string>
+    <string name="preparing_camera">कैमरा तैयार नहीं है</string>
+    <string name="remote_saved">टेक सहेजा गया</string>
+    <string name="remote_check">कैमरे पर टेक जाँचें</string>
+    <string name="remote_failed">कैमरे पर रिकॉर्डिंग त्रुटि जाँचें</string>
+    <string name="remote_ready">कैमरा तैयार है</string>
+    <string name="wait_camera">स्टूडियो की प्रतीक्षा है। दोनों फ़ोन पर संस्करण 0.6 या बाद का उपयोग करें।</string>
+    <string name="lost_camera">कैमरे की स्थिति अज्ञात है। जाने से पहले कैमरा जाँचें।</string>
+    <string name="resume_take">वीडियो जारी रखें</string>
+    <string name="pause_take">वीडियो रोकें</string>
+    <string name="retake">फिर से लें</string>
+    <string name="sending_command">कैमरे की पुष्टि की प्रतीक्षा है…</string>
+    <string name="unknown_command">पुष्टि नहीं मिली। कैमरा जाँचें।</string>
+    <string name="rejected_command">अनुरोध अस्वीकृत। कैमरा जाँचकर फिर प्रयास करें।</string>
+    <string name="remote_studio">कैमरा नियंत्रण</string>
+    <string name="camera_health">बैटरी %1$s · खाली %2$s · ताप स्थिति %3$s</string>
+    <string name="end_session">स्टूडियो सत्र समाप्त करें</string>
+    <string name="different_script">स्क्रिप्ट अलग हैं। सिंक करने के लिए डिवाइस पेयरिंग से स्क्रिप्ट भेजें।</string>
+    <string name="apply_style">रीडर की सेटिंग कैमरे पर लागू करें</string>
+    <string name="retake_note">सहेजा हुआ टेक रखकर शुरुआत से नया टेक लें?</string>
+    <string name="end_note">दोनों फ़ोन डिस्कनेक्ट करें? चालू रिकॉर्डिंग कैमरे पर बंद करने तक जारी रहेगी।</string>
+    <string-array name="thermal_levels">
+        <item>सामान्य</item>
+        <item>हल्का</item>
+        <item>मध्यम</item>
+        <item>गंभीर</item>
+        <item>अति गंभीर</item>
+        <item>आपातकाल</item>
+        <item>बंद</item>
+    </string-array>
+</resources>

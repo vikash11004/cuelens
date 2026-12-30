@@ -14,6 +14,7 @@ internal class PromptModel(
     private val dao: () -> ScriptDao,
     private val store: PromptStore,
 ) : ViewModel() {
+    companion object { const val PRESET_COUNT = 12 }
     var loaded by mutableStateOf(false)
         private set
     var loading by mutableStateOf(false)
@@ -40,6 +41,7 @@ internal class PromptModel(
     private var draftJob: Job? = null
     private var styleJob: Job? = null
     private var countJob: Job? = null
+    private var pendingOffset: Int? = null
 
     private fun blank() = ScriptRow(UUID.randomUUID().toString(), "", "", 0)
     private fun guarded(task: suspend () -> Unit) = viewModelScope.launch {
@@ -61,7 +63,7 @@ internal class PromptModel(
                 loaded = true
                 // Corrupt appearance data must not prevent access to script text.
                 style = store.load(0) ?: PromptStyle()
-                for (slot in 1..3) store.load(slot)?.let { presets = presets + (slot to it) }
+                for (slot in 1..PRESET_COUNT) store.load(slot)?.let { presets = presets + (slot to it) }
             } finally {
                 loading = false
             }
@@ -71,6 +73,7 @@ internal class PromptModel(
 
     private suspend fun attach(row: ScriptRow) {
         countJob?.cancel()
+        pendingOffset = null
         val tokens = withContext(Dispatchers.Default) { ScriptWords(row.content) }
         val position = store.position(row)
         script = row
@@ -82,6 +85,9 @@ internal class PromptModel(
     fun edit(title: String = script.title, content: String = script.content,
         info: Organization = script.organization) {
         val changed = script.content != content
+        val anchor = pendingOffset ?: words.starts.getOrNull(reader.word.toInt())
+            ?: if (words.count == 0) 0 else script.content.length
+        val offset = if (changed) TextEdit(script.content, content).map(anchor) else anchor
         val now = System.currentTimeMillis()
         script = script.copy(title = title, content = content, organization = info.rebase(script.content, content),
             modifiedAtMillis = maxOf(now, script.modifiedAtMillis + 1), used = now)
@@ -89,12 +95,16 @@ internal class PromptModel(
             countJob?.cancel()
             fun reset(tokens: ScriptWords) {
                 words = tokens
-                reader = Reader(ReadingClock(tokens.count))
+                val index = tokens.starts.binarySearch(offset)
+                val position = if (index >= 0) index else -index - 1
+                reader = Reader(ReadingClock(tokens.count, position.toDouble()))
+                pendingOffset = null
             }
             if (content.length <= 4096) reset(ScriptWords(content)) else {
                 // Invalidate the previous timeline before a checkpoint can associate it
                 // with this revision. Keep segmentation of long drafts off the UI thread.
                 reset(ScriptWords(""))
+                pendingOffset = offset
                 countJob = guarded {
                     delay(100)
                     reset(withContext(Dispatchers.Default) { ScriptWords(content) })
@@ -108,6 +118,7 @@ internal class PromptModel(
 
     private suspend fun flush() {
         writes.withLock {
+            while (pendingOffset != null && countJob?.isActive == true) countJob?.join()
             val row = script
             if (dirty) {
                 library.save(row)
@@ -245,6 +256,8 @@ internal class Reader(val clock: ReadingClock) {
         private set
     private var deadline = 0L
     private var stage = Stage.Idle
+    var manual by mutableStateOf(false)
+        private set
     private fun publish() {
         word = clock.position
         playing = clock.running
@@ -252,6 +265,7 @@ internal class Reader(val clock: ReadingClock) {
 
     fun sync(next: Stage) {
         if (next == stage) return
+        manual = false
         countdown = 0
         clock.recordingChanged(stage, next)
         stage = next
@@ -259,12 +273,14 @@ internal class Reader(val clock: ReadingClock) {
     }
 
     fun pause() {
+        if (stage == Stage.Recording) manual = true
         countdown = 0
         clock.pause()
         publish()
     }
 
     fun toggle(seconds: Int) {
+        if (stage == Stage.Recording) manual = true
         if (playing || countdown > 0) return pause()
         if (stage != Stage.Idle && stage != Stage.Recording) return
         if (clock.progress >= 1f) seek(0.0)
@@ -278,7 +294,17 @@ internal class Reader(val clock: ReadingClock) {
     }
 
     fun seek(value: Double) {
+        if (stage == Stage.Recording) manual = true
         clock.seek(value)
+        publish()
+    }
+
+    // A manual pause, seek or restart takes precedence until the next take or explicit resync.
+    fun follow(target: Double, running: Boolean, reset: Boolean = false) {
+        if (reset) manual = false
+        if (manual || stage !in listOf(Stage.Recording, Stage.Paused)) return
+        if (reset || kotlin.math.abs(word - target) > .65 || playing != running) clock.seek(target)
+        if (running && stage == Stage.Recording && clock.position < clock.count) clock.play() else clock.pause()
         publish()
     }
 

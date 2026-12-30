@@ -101,7 +101,7 @@ object PeerProof {
 
 enum class Operation(val id: Int, val count: Int) {
     Challenge(1, 1), Proof(2, 3), Ready(3, 0), Denied(4, 0),
-    Poll(5, 4), Reply(6, 4)
+    Poll(5, 4), Reply(6, 4), Control(7, 6), Report(8, 6)
 }
 
 class Packet(val op: Operation, val fields: List<String>)

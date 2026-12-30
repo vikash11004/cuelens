@@ -51,24 +51,41 @@ private val Problem.label get() = when (this) {
     Problem.Protocol -> R.string.bad_protocol
     Problem.Storage -> R.string.identity_error
     Problem.Expired -> R.string.expired_link
+    Problem.Ended -> R.string.session_ended
 }
 
 @Composable
 internal fun StudioStrip(model: StudioModel) {
     val state by model.state.collectAsStateWithLifecycle()
     val role = state.role ?: return
+    val control by model.control.state.collectAsStateWithLifecycle()
+    val mounted by model.control.mounted.collectAsStateWithLifecycle()
+    var confirm by remember(state.peer, mounted, state.phase) { mutableStateOf(false) }
     val alert = state.phase != Phase.Online
+    if (confirm && mounted && !alert) AlertDialog(onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.allow_control)) },
+        text = { Column { Text(stringResource(R.string.allow_detail)); state.peer?.let { Fingerprint(it) } } },
+        confirmButton = { Button(onClick = { model.control.arm(); confirm = false }) {
+            Text(stringResource(R.string.approve))
+        } }, dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.cancel)) } })
     Surface(color = if (alert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             val name = stringResource(if (role == StudioRole.Camera) R.string.camera_short else R.string.reader_short)
             val status = when {
+                alert -> state.phase.label
+                role == StudioRole.Camera && control.armed -> R.string.control_active
                 state.recording -> R.string.status_rec
                 state.incoming != null && !alert -> R.string.pending_sync
                 else -> state.phase.label
             }
             Text("$name · " + stringResource(status), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (mounted && role == StudioRole.Camera && (control.armed || !alert && control.available)) {
+                TextButton(onClick = { if (control.armed) model.control.disarm() else confirm = true }) {
+                    Text(stringResource(if (control.armed) R.string.lock_camera else R.string.allow_control))
+                }
+            }
             TextButton(onClick = { model.disconnect() }) { Text(stringResource(R.string.disconnect)) }
         }
     }
@@ -154,7 +171,10 @@ internal fun PairingScreen(host: MainActivity, permissions: Permissions, posture
                 if (state.role == StudioRole.Camera) CameraInvite(model, state)
                 else ReaderJoin(model, state, permissions)
             }
-            if (state.peer != null) Connected(model, state, prompts, open)
+            if (state.peer != null) {
+                if (state.role == StudioRole.Reader) RemoteBar(model, prompts)
+                Connected(model, state, prompts, open)
+            }
         }
     }, second = {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -309,6 +329,7 @@ private fun Connected(model: StudioModel, state: StudioState, prompts: PromptMod
         if (state.delivery != Delivery.None) Text(stringResource(
             if (state.delivery == Delivery.Delivered) R.string.sent_link else R.string.sending_link))
         state.incoming?.let { snapshot ->
+            if (state.waiting.isNotEmpty()) Text("1 / ${state.waiting.size + 1}")
             Text(stringResource(R.string.incoming_link, snapshot.title.ifBlank { stringResource(R.string.untitled_script) }))
             Button(onClick = { prompts.receive(snapshot) { model.dismiss(snapshot) } }) { Text(stringResource(R.string.save_link)) }
             TextButton(onClick = { model.dismiss(snapshot) }) { Text(stringResource(R.string.discard_link)) }

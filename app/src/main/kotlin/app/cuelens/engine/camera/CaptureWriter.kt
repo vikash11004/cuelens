@@ -33,6 +33,14 @@ data class TakeState(
     val stage: Stage = Stage.Idle,
     val secondsLeft: Int = 0,
     val elapsedSeconds: Long = 0,
+    val elapsedMs: Long = 0,
+    val sampleMs: Long = 0,
+    val deadlineMs: Long = 0,
+    val number: Long = 0,
+    val changingPause: Boolean = false,
+    val pauseFailed: Boolean = false,
+    val batteryPercent: Int = -1,
+    val thermal: Int = -1,
     val free: Long? = null,
     val hot: Boolean = false,
     val issue: CaptureIssue? = null,
@@ -134,12 +142,16 @@ internal class CaptureWriter(
         monitor = scope.launch {
             while (isActive) {
                 val free = capacity()
-                val hot = power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+                val thermal = power.currentThermalStatus
+                val hot = thermal >= PowerManager.THERMAL_STATUS_SEVERE
+                val percent = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                    ?.takeIf { it in 0..100 } ?: -1
                 val level = batteryLevel()
                 ui = ui.copy(free = free, hot = hot, muted = audioManager?.isMicrophoneMute == true,
+                    batteryPercent = percent, thermal = thermal,
                     batteryLow = level in 0..10, batteryCritical = level in 0..2)
                 val current = selected
-                if (current != null && take.stage in listOf(Stage.Starting, Stage.Recording, Stage.Countdown)) {
+                if (current != null && take.stage in listOf(Stage.Starting, Stage.Recording, Stage.Paused, Stage.Countdown)) {
                     when {
                         hot -> stop(CaptureIssue.Heat)
                         ui.batteryCritical -> stop(CaptureIssue.Battery)
@@ -169,28 +181,33 @@ internal class CaptureWriter(
         try { store.capacity() } catch (_: RuntimeException) { null }
     }
 
-    fun record(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, seconds: Int, expected: Framing) {
+    fun record(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, seconds: Int, expected: Framing,
+        allowed: () -> Boolean = { true }) {
         if (closed || ui.preserving || ui.publication == Publication.Pending || !take.countdown()) return
         selected = mode
         health = CaptureHealth()
+        val deadline = SystemClock.elapsedRealtime() + seconds * 1000L
         ui = ui.copy(stage = take.stage, sessionId = null, issue = null, publication = null, audio = audio,
+            deadlineMs = deadline, number = ui.number + 1, elapsedMs = 0, sampleMs = 0, changingPause = false,
+            pauseFailed = false,
             elapsedSeconds = 0, secondsLeft = seconds, timingWarning = false, quiet = false,
             throughput = 0, lastFps = null, recovered = 0, preserved = false)
         countdown = scope.launch {
-            val deadline = SystemClock.elapsedRealtime() + seconds * 1000L
             while (true) {
                 val remaining = deadline - SystemClock.elapsedRealtime()
                 if (remaining <= 0) break
                 ui = ui.copy(secondsLeft = ((remaining + 999) / 1000).toInt())
                 delay(minOf(remaining, 1000L))
             }
+            if (!allowed()) return@launch stop(CaptureIssue.Interrupted)
             if (!take.start()) return@launch
             ui = ui.copy(stage = take.stage, secondsLeft = 0)
-            prepare(video, mode, audio, expected)
+            prepare(video, mode, audio, expected, allowed)
         }
     }
 
-    private suspend fun prepare(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, expected: Framing) {
+    private suspend fun prepare(video: VideoCapture<Recorder>, mode: VideoMode, audio: Boolean, expected: Framing,
+        allowed: () -> Boolean) {
         val free = capacity()
         if (take.stage != Stage.Starting) return complete(null, ui.issue)
         if (free == null) return complete(null, CaptureIssue.Storage)
@@ -215,6 +232,8 @@ internal class CaptureWriter(
                     }
                     request.withAudioEnabled()
                 }
+                // Authorization is checked up to the shutter. Once started the recording is autonomous.
+                if (!allowed()) return complete(pending, CaptureIssue.Interrupted)
                 active = request.start(context.mainExecutor) { event -> onEvent(pending, event) }
             }
         } catch (failure: Exception) {
@@ -228,8 +247,28 @@ internal class CaptureWriter(
         }
     }
 
+    private var pauseTimeout: Job? = null
+
+    fun changePause(pause: Boolean): Boolean {
+        val recording = active ?: return false
+        if (ui.changingPause || take.stage != (if (pause) Stage.Recording else Stage.Paused)) return false
+        return try {
+            if (pause) recording.pause() else recording.resume()
+            ui = ui.copy(changingPause = true)
+            pauseTimeout = scope.launch {
+                delay(3000)
+                ui = ui.copy(changingPause = false, pauseFailed = true)
+            }
+            true
+        } catch (_: RuntimeException) {
+            ui = ui.copy(pauseFailed = true)
+            false
+        }
+    }
+
     fun stop(issue: CaptureIssue? = null) {
         if (!take.stop()) return
+        pauseTimeout?.cancel()
         ui = ui.copy(stage = take.stage, secondsLeft = 0, issue = issue ?: ui.issue)
         if (take.stage == Stage.Idle) {
             countdown?.cancel()
@@ -246,6 +285,8 @@ internal class CaptureWriter(
 
     private fun onEvent(output: Output, event: VideoRecordEvent) {
         if (event is Finalize) {
+            pauseTimeout?.cancel()
+            ui = ui.copy(elapsedMs = event.recordingStats.recordedDurationNanos / 1_000_000L, changingPause = false)
             active = null
             val issue = when (event.error) {
                 Finalize.ERROR_NONE -> ui.issue
@@ -259,6 +300,11 @@ internal class CaptureWriter(
             return
         }
         if (event is VideoRecordEvent.Start) take.started()
+        if (event is VideoRecordEvent.Pause || event is VideoRecordEvent.Resume) {
+            if (event is VideoRecordEvent.Pause) take.paused() else take.resumed()
+            pauseTimeout?.cancel()
+            ui = ui.copy(changingPause = false, pauseFailed = false)
+        }
         val stats = event.recordingStats
         health.update(stats.recordedDurationNanos, stats.numBytesRecorded,
             if (output.audio) stats.audioStats.audioAmplitude else null)
@@ -267,6 +313,7 @@ internal class CaptureWriter(
             AudioStats.AUDIO_STATE_ENCODER_ERROR, AudioStats.AUDIO_STATE_MUTED,
         )
         ui = ui.copy(stage = take.stage, sessionId = output.movie.uri.toString(),
+            elapsedMs = stats.recordedDurationNanos / 1_000_000L, sampleMs = SystemClock.elapsedRealtime(),
             elapsedSeconds = stats.recordedDurationNanos / 1_000_000_000L,
             quiet = health.quiet, throughput = health.bytesPerMinute,
             issue = if (muted && ui.issue == null) CaptureIssue.Audio else ui.issue)

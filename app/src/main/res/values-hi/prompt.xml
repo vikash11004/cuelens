@@ -20,9 +20,9 @@
     <string name="export_script">TXT निर्यात</string>
     <string name="export_ok">फ़ाइल सहेजी गई</string>
     <string name="export_error">फ़ाइल लिखी नहीं जा सकी।</string>
-    <string name="import_error">पढ़ने योग्य पाठ वाली मान्य UTF-8 TXT, PDF या DOCX फ़ाइल चुनें।</string>
+    <string name="import_error">पढ़ने योग्य पाठ वाली मान्य UTF-8/UTF-16 TXT, PDF या DOCX फ़ाइल चुनें।</string>
     <string name="import_limit">अधिकतम 8 MiB, 150 PDF पृष्ठ और 100,000 अक्षर।</string>
-    <string name="pdf_old">PDF के लिए Android 15 या बाद का संस्करण चाहिए। पाठ चिपकाएँ या TXT आयात करें।</string>
+    <string name="pdf_old">इस सिस्टम पर PDF का पाठ उपलब्ध नहीं है। पाठ चिपकाएँ या TXT या DOCX आयात करें।</string>
     <string name="pdf_scan">PDF में पाठ नहीं मिला। स्कैन किए पृष्ठों के लिए पहले OCR करें।</string>
     <string name="chapter_list">अध्याय</string>
     <string name="chapter_name">अध्याय का नाम</string>

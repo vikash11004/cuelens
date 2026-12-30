@@ -22,6 +22,46 @@ class StudioDeviceTest {
     private val first = "studio-test-" + UUID.randomUUID()
     private val second = "studio-test-" + UUID.randomUUID()
 
+    @Test fun interruptedCommandIsDroppedAndGrantIsSessionScoped() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val camera = StudioControl()
+            val reader = StudioControl()
+            val owner = reader.instance
+            val director = Director()
+            val device = object : CameraPort {
+                override fun observe(authorized: Boolean, now: Long) = CameraReport(standby = Standby.Ready)
+                override fun execute(order: Order, authorized: () -> Boolean): Boolean = error("Unexpected command")
+                override fun cancelCountdown() = Unit
+            }
+            fun report(id: String, connection: Director): Report = camera.answer(connection, id, null,
+                android.os.SystemClock.elapsedRealtime()) { true }.first
+            camera.attach(device)
+            assertFalse(report(owner, director).authorized)
+            camera.arm()
+            val authorized = report(owner, director)
+            assertTrue(authorized.authorized)
+            reader.update(RemoteView(authorized, 0, authorized.sent), null, null)
+            assertTrue(reader.submit(Action.Start, "3"))
+            assertFalse(reader.submit(Action.Start, "3"))
+            val pending = reader.state.value.pending!!
+            reader.lost()
+            camera.lost()
+            assertNull(reader.state.value.pending)
+            assertEquals(Answer.Unknown, reader.state.value.ack?.answer)
+            val fresh = Director()
+            val status = report(owner, fresh)
+            assertTrue(status.authorized)
+            assertEquals(Answer.Stale, camera.answer(fresh, owner, pending, status.sent) { true }.second?.answer)
+            assertFalse(report(UUID.randomUUID().toString(), Director()).authorized)
+            camera.arm()
+            camera.detach(device)
+            assertFalse(camera.state.value.armed)
+            val style = PromptStyle(wpm = 176, horizontal = true)
+            assertEquals(style, Snapshot.decodeStyle(Snapshot.encodeStyle(style)))
+            assertThrows(Exception::class.java) { Snapshot.decodeStyle("[10]") }
+        }
+    }
+
     // Two disposable debug installations only. The test harness copies a short-lived
     // invitation and the other test identity between the private caches via run-as.
     @Test fun twoInstallations() = runBlocking {
@@ -73,14 +113,14 @@ class StudioDeviceTest {
             if (camera) {
                 awaitStep("interruption") { it.phase == Phase.Retrying }
                 awaitStep("resume") { it.phase == Phase.Online && it.delayMs != null }
-                model.localRecording = true
+                assertFalse(model.control.state.value.armed)
                 delay(4000)
             } else {
                 delay(3500)
                 withContext(Dispatchers.Main) { model.background() }
                 delay(3000)
                 withContext(Dispatchers.Main) { model.foreground() }
-                awaitStep("resume") { it.phase == Phase.Online && it.recording }
+                awaitStep("resume") { it.phase == Phase.Online && model.control.state.value.view?.report?.authorized == false }
                 delay(1800)
             }
         } finally {
@@ -110,7 +150,13 @@ class StudioDeviceTest {
         val receiver = Exchange()
         val message = Snapshot("Intro", "One\ntwo 🎬", listOf(Chapter(4, "Two")), PromptStyle(wpm = 154, horizontal = true))
         sender.enqueue(message)
-        val wire = sender.fields("idle")
+        val wire = sender.fields("idle", 100)
+        assertTrue(sender.fields("idle", 3099)[2].isEmpty())
+        assertEquals(wire, sender.fields("idle", 3100))
+        assertNull(receiver.receive(wire, room = false) { fail() })
+        assertTrue(receiver.fields("0").first().isEmpty())
+        val pending = StudioState().offer(message).offer(message)
+        assertEquals(1, pending.waiting.size)
         assertThrows(Exception::class.java) { receiver.receive(wire.toMutableList().apply { set(2, "[]") }) {} }
         val saved = checkNotNull(receiver.receive(wire) { fail() })
         assertEquals(message.title, saved.title)
@@ -226,17 +272,19 @@ class StudioDeviceTest {
             assertNull(camera.state.value.peer)
             withContext(Dispatchers.Main) { camera.approve(reader.state.value.pin, true) }
             wait("heartbeat") { reader.state.value.delayMs != null && camera.state.value.delayMs != null }
+            val previous = checkNotNull(reader.control.state.value.view).report.channel
             withContext(Dispatchers.Main) {
-                camera.localRecording = true
+                assertFalse(reader.control.submit(Action.Start, "0"))
                 reader.send(Snapshot("Test", "Local only", emptyList(), PromptStyle(wpm = 175)))
             }
-            wait("delivery") { camera.state.value.incoming?.style?.wpm == 175 && reader.state.value.recording &&
+            wait("delivery") { camera.state.value.incoming?.style?.wpm == 175 &&
                 reader.state.value.delivery == Delivery.Delivered }
             withContext(Dispatchers.Main) { reader.background() }
             wait("loss") { camera.state.value.phase == Phase.Retrying }
-            assertTrue(camera.localRecording)
+            assertNull(reader.control.state.value.view)
             withContext(Dispatchers.Main) { reader.foreground() }
-            wait("redial") { camera.state.value.phase == Phase.Online && reader.state.value.recording }
+            wait("redial") { camera.state.value.phase == Phase.Online &&
+                reader.control.state.value.view?.report?.let { !it.authorized && it.channel != previous } == true }
             withContext(Dispatchers.Main) { camera.revoke() }
             wait("revoke") { camera.state.value.pin.isNotEmpty() && camera.state.value.knownReader == null }
             assertNull(Trust(context, first).peer(StudioRole.Camera))

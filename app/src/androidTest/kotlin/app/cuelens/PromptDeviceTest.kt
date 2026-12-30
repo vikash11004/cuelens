@@ -79,7 +79,7 @@ class PromptDeviceTest {
         ui.onNodeWithTag("script-page").assertIsDisplayed()
         val model = ui.activity.prompts
         val original = model.style
-        val slot = model.presets[3]
+        val slot = model.presets[PromptModel.PRESET_COUNT]
         try {
             ui.runOnIdle {
                 model.configure(original.copy(seconds = 0, volume = true, wpm = 145,
@@ -88,9 +88,9 @@ class PromptDeviceTest {
             ui.onNodeWithContentDescription(label(R.string.prompt_settings)).performClick()
             ui.onNodeWithContentDescription(label(R.string.flip_x)).performScrollTo().performClick()
             ui.onAllNodesWithText(label(R.string.save_preset)).onLast().performScrollTo().performClick()
-            ui.waitUntil(10_000) { model.presets[3] == model.style }
+            ui.waitUntil(10_000) { model.presets[PromptModel.PRESET_COUNT] == model.style }
             val persisted = PromptStore(context.settingsStore)
-            assertEquals(model.style, runBlocking { persisted.load(3) })
+            assertEquals(model.style, runBlocking { persisted.load(PromptModel.PRESET_COUNT) })
             ui.onNodeWithText(label(R.string.done)).performClick()
             fun press(code: Int) = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 assertTrue(activity.onKeyDown(code, KeyEvent(KeyEvent.ACTION_DOWN, code)))
@@ -144,7 +144,7 @@ class PromptDeviceTest {
                 model.configure(original, true)
                 if (slot != null) {
                     model.configure(slot)
-                    model.savePreset(3)
+                    model.savePreset(PromptModel.PRESET_COUNT)
                     model.configure(original, true)
                 }
             }

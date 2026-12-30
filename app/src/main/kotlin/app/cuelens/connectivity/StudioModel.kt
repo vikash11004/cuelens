@@ -13,7 +13,7 @@ import java.net.*
 import javax.net.ssl.*
 
 internal enum class Phase { Off, Looking, Hosting, Connecting, Approval, Online, Retrying, Paused, Failed }
-internal enum class Problem { Network, Identity, Refused, Protocol, Storage, Expired }
+internal enum class Problem { Network, Identity, Refused, Protocol, Storage, Expired, Ended }
 
 internal data class StudioState(
     val role: StudioRole? = null,
@@ -33,8 +33,14 @@ internal data class StudioState(
     val delayMs: Long? = null,
     val recording: Boolean = false,
     val delivery: Delivery = Delivery.None,
-    val incoming: Snapshot? = null
+    val incoming: Snapshot? = null,
+    val waiting: List<Snapshot> = emptyList()
 ) {
+    fun offer(item: Snapshot?): StudioState = when {
+        item == null -> this
+        incoming == null -> copy(incoming = item)
+        else -> copy(waiting = waiting + item)
+    }
     override fun toString() = "StudioState(role=$role, phase=$phase, problem=$problem)"
 }
 
@@ -43,6 +49,7 @@ internal class StudioModel(context: Context, private val trust: Trust,
     private val application = context.applicationContext as android.app.Application
     private val mutable = MutableStateFlow(StudioState())
     val state = mutable.asStateFlow()
+    val control = StudioControl()
     @Volatile private var identity: Identity? = null
     @Volatile private var active: Run? = null
     private var job: Job? = null
@@ -128,7 +135,8 @@ internal class StudioModel(context: Context, private val trust: Trust,
     }
 
     fun dismiss(snapshot: Snapshot) {
-        mutable.update { if (it.incoming === snapshot) it.copy(incoming = null) else it }
+        mutable.update { if (it.incoming === snapshot) it.copy(incoming = it.waiting.firstOrNull(),
+            waiting = it.waiting.drop(1)) else it }
     }
 
     fun background() {
@@ -148,6 +156,7 @@ internal class StudioModel(context: Context, private val trust: Trust,
     private fun stopRun() {
         val old = active
         active = null
+        control.lost()
         job?.cancel()
         old?.close()
     }
@@ -155,6 +164,7 @@ internal class StudioModel(context: Context, private val trust: Trust,
     fun disconnect(problem: Problem? = null) {
         suspended = false
         stopRun()
+        control.reset()
         target = null
         exchange = null
         mutable.update { StudioState(pin = it.pin, knownReader = it.knownReader,
@@ -379,6 +389,16 @@ internal class StudioModel(context: Context, private val trust: Trust,
             attempts = 0
             var latency = 0L
             publish { it.copy(phase = Phase.Online, problem = null, candidate = null, code = null) }
+            if (link.controls) {
+                try {
+                    exchangeControls(link, reader)
+                } finally {
+                    withContext(NonCancellable + Dispatchers.Main) {
+                        if (active === this@Run) control.lost()
+                    }
+                }
+                return
+            }
             while (currentCoroutineContext().isActive && window.live(now())) {
                 val start = now()
                 if (reader) stream.write(Operation.Poll, messages.fields(latency.toString()))
@@ -387,14 +407,86 @@ internal class StudioModel(context: Context, private val trust: Trust,
                 val status = packet.fields.last()
                 if (reader) require(status == "idle" || status == "recording")
                 else require(status.toLong() in 0..60_000)
-                val received = messages.receive(packet.fields) { publish { it.copy(delivery = Delivery.Delivered) } }
+                val received = messages.receive(packet.fields, state.value.waiting.size < 3) {
+                    publish { it.copy(delivery = Delivery.Delivered) }
+                }
                 latency = if (reader) (now() - start).coerceAtLeast(1) else status.toLong()
                 trafficDeadline = now() + 10_000
                 publish { it.copy(delayMs = latency.takeIf { n -> n > 0 },
-                    recording = reader && status == "recording", incoming = received ?: it.incoming) }
+                    recording = reader && status == "recording").offer(received) }
                 if (reader) delay(1500)
                 else stream.write(Operation.Reply, messages.fields(if (localRecording) "recording" else "idle"))
             }
+        }
+
+        private suspend fun exchangeControls(link: PairStreamHandle, reader: Boolean) {
+            val stream = link.stream
+            val clock = StudioClock()
+            val director = Director()
+            var latency = 0L
+            val instance = control.instance
+            var remoteInstance: String? = null
+            var channel: String? = null
+            link.socket.soTimeout = 4000
+            while (currentCoroutineContext().isActive && window.live(now())) {
+                val start = now()
+                val outgoing = if (reader) control.state.value.pending else null
+                if (reader) stream.write(Operation.Control, messages.fields(latency.toString()) +
+                    listOf(StudioWire.request(instance, outgoing), start.toString()))
+                val packet = stream.read()
+                val received = now()
+                require(packet.op == if (reader) Operation.Report else Operation.Control)
+                val fields = packet.fields
+                val incoming = messages.receive(fields, state.value.waiting.size < 3) {
+                    publish { it.copy(delivery = Delivery.Delivered) }
+                }
+                trafficDeadline = received + 4500
+                val recording: Boolean
+                var end = false
+                if (reader) {
+                    val report = StudioWire.decode(fields[4])
+                    require(fields[3] == start.toString() && (channel == null || channel == report.channel))
+                    channel = report.channel
+                    val ack = StudioWire.receipt(fields[5], outgoing)
+                    val offset = clock.sample(start, report.received, report.sent, received)
+                    latency = (received - start).coerceAtLeast(1)
+                    recording = report.camera.stage == Stage.Recording
+                    withContext(Dispatchers.Main) {
+                        if (active === this@Run) control.update(RemoteView(report, offset, received), outgoing, ack)
+                    }
+                    end = outgoing?.action == Action.End && ack?.answer == Answer.Accepted
+                } else {
+                    latency = fields[3].toLong().also { require(it in 0..60_000) }
+                    require(fields[5].length <= 19 && fields[5].toLong() >= 0)
+                    val (client, command) = StudioWire.request(fields[4])
+                    require(remoteInstance == null || client == remoteInstance)
+                    remoteInstance = client
+                    val (report, ack) = withContext(Dispatchers.Main) {
+                        if (active !== this@Run || !window.live(now())) throw CancellationException()
+                        control.answer(director, client, command, received) {
+                            active === this@Run && window.live(now()) && state.value.phase == Phase.Online
+                        }
+                    }
+                    end = command?.action == Action.End && ack?.answer == Answer.Accepted
+                    recording = false
+                    try {
+                        stream.write(Operation.Report, messages.fields(fields[5]) +
+                            listOf(StudioWire.encode(report), StudioWire.receipt(ack)))
+                    } finally {
+                        if (end) endSession()
+                    }
+                }
+                if (end) {
+                    if (reader) endSession()
+                    return
+                }
+                publish { it.copy(delayMs = latency.takeIf { n -> n > 0 }, recording = recording).offer(incoming) }
+                if (reader) delay(100)
+            }
+        }
+
+        private suspend fun endSession() = withContext(NonCancellable + Dispatchers.Main) {
+            if (active === this@Run) disconnect(Problem.Ended)
         }
 
         private fun classify(error: Exception) = when (error) {

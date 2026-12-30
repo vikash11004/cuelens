@@ -57,7 +57,12 @@ fun CueApp(
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
-            if (route != Destination.Pairing.name) StudioStrip(host.studio)
+            if (route != Destination.Pairing.name) {
+                if (route == Destination.Camera.name || route == Destination.Combined.name ||
+                    route == Destination.Prompter.name || route == Destination.Scripts.name) {
+                    app.cuelens.core.CueTheme(isDark = true) { StudioStrip(host.studio) }
+                } else StudioStrip(host.studio)
+            }
             NavHost(
                 nav, startDestination = "home", modifier = Modifier.weight(1f),
                 enterTransition = { fadeIn(tween(Motion.STANDARD)) },

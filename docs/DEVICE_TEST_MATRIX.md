@@ -1,5 +1,27 @@
 # Device test matrix
 
+## Follow-up through Phase 06 · 0.6.1
+
+Physical verification is pending for all cases. Run [the follow-up checks](TESTING.md#follow-up-through-phase-06) on API 29–30, API 31–34 with and without S extension 13, and API 35+. Include a small split-screen pane, a foldable, an offline hotspot, interrupted exports and a provider with limited space. Record actual results independently for each OS and device.
+
+## Phase 06 · 0.6.0
+
+Use the [two-phone walkthrough](TESTING.md#phase-06-dual-device-recording) and reverse roles on each network. All physical cells are pending. Test every portrait and landscape combination.
+
+| Scenario | API 37 emulators | Two phones on private Wi-Fi | Offline hotspot owned by A and then B |
+| --- | --- | --- | --- |
+| Separate authorization and control grant, matching script and remote style | Passed | Pending | Pending |
+| Validated 720p selection, countdown, pause, resume and stop | Passed | Pending | Pending |
+| Reader link drops and reconnects during take | Passed with reader transport suspension | Pending | Pending |
+| Retake, two published files, end both sessions | Passed | Pending | Pending |
+| Portrait camera with portrait reader or landscape reader | Passed in separate runs | Pending | Pending |
+| Landscape camera display with portrait reader | Passed with rotated emulator display | Pending | Pending |
+| Mid-take camera rotation after reader loss | Passed with second local identity | Pending | Pending |
+| Both devices landscape, front and rear, 4K where available | Pending | Pending | Pending |
+| Real Wi-Fi loss, different DHCP address, thermal, low battery and storage, A/V sync | Pending | Pending | Pending |
+
+Record elapsed clock differences during countdown, pause and rejoin, time from press to confirmed camera status, frame timestamps and file counts. Preserve all completed takes for comparison. Keep credentials, script text and personal media out of logs.
+
 ## Phase 05 · 0.5.0
 
 Follow [two-device testing](TESTING.md#phase-05-two-device-pairing). Repeat each case in both role directions. Physical validation is pending.

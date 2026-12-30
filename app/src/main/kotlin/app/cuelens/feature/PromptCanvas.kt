@@ -63,7 +63,9 @@ internal fun PromptCanvas(model: PromptModel, modifier: Modifier) {
     val shadow = if (s.ink == 3) Color.White else Color.Black
     BoxWithConstraints(modifier.clipToBounds().background(paperColors[s.paper].copy(alpha = s.opacity / 100f))) {
         val margin = with(LocalDensity.current) { s.margin.dp.roundToPx() }
-        val px = with(LocalDensity.current) { s.size.sp.toPx() }
+        // Fit a readable line even in a small split-screen pane, without changing the preset.
+        val px = minOf(with(LocalDensity.current) { s.size.sp.toPx() },
+            constraints.maxHeight / 2f, constraints.maxWidth / 3f).coerceAtLeast(1f)
         val w = (constraints.maxWidth * s.width / 100 - 2 * margin)
             .coerceIn(minOf(constraints.maxWidth, (px * 3).toInt()), constraints.maxWidth).coerceAtLeast(1)
         var failed by remember { mutableStateOf(false) }

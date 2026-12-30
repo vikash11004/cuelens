@@ -20,9 +20,9 @@
     <string name="export_script">Export TXT</string>
     <string name="export_ok">Text file saved</string>
     <string name="export_error">Could not write the selected file.</string>
-    <string name="import_error">Cannot read this document. Choose a valid UTF-8 TXT, PDF or DOCX file with readable text.</string>
+    <string name="import_error">Cannot read this document. Choose a valid UTF-8/UTF-16 TXT, PDF or DOCX file with readable text.</string>
     <string name="import_limit">Use a file up to 8 MiB, 150 PDF pages and 100,000 characters.</string>
-    <string name="pdf_old">PDF text extraction needs Android 15 or later. Paste the text or import a TXT file.</string>
+    <string name="pdf_old">PDF extraction is unavailable on this system. Paste the text or import TXT or DOCX.</string>
     <string name="pdf_scan">No readable PDF text found. Scanned pages need OCR before import.</string>
     <string name="chapter_list">Chapters</string>
     <string name="chapter_name">Chapter name</string>

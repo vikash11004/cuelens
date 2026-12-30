@@ -23,12 +23,14 @@ import android.view.Choreographer
 import kotlin.math.roundToInt
 
 @Composable
-internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, controls: Boolean = true) {
+internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, controls: Boolean = true,
+    followSpeed: Int? = null) {
     val reader = model.reader
     val activity = LocalActivity.current as MainActivity
     val brightness = model.style.brightness
     val active by rememberUpdatedState(controls)
     val current by rememberUpdatedState(stage)
+    val speed by rememberUpdatedState(followSpeed)
     LaunchedEffect(reader) { model.used() }
     LaunchedEffect(reader, stage) { reader.sync(stage) }
     LifecycleResumeEffect(reader, activity) {
@@ -86,11 +88,11 @@ internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, contro
         val callback = object : Choreographer.FrameCallback {
             var checkpointAt = 0L
             override fun doFrame(time: Long) {
-                reader.frame(time, model.style.wpm)
-                if (checkpointAt == 0L) checkpointAt = time + 5_000_000_000L
+                reader.frame(time, speed ?: model.style.wpm)
+                if (checkpointAt == 0L) checkpointAt = time + 2_000_000_000L
                 if (time >= checkpointAt) {
                     model.checkpoint()
-                    checkpointAt = time + 5_000_000_000L
+                    checkpointAt = time + 2_000_000_000L
                 }
                 if (reader.playing || reader.countdown > 0) display.postFrameCallback(this)
             }
@@ -101,7 +103,8 @@ internal fun PromptSession(model: PromptModel, stage: Stage = Stage.Idle, contro
 }
 
 @Composable
-internal fun PromptControls(model: PromptModel, stage: Stage, edit: () -> Unit) {
+internal fun PromptControls(model: PromptModel, stage: Stage, followSpeed: Int? = null,
+    resync: (() -> Unit)? = null, edit: () -> Unit) {
     var chapters by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
     val reader = model.reader
@@ -122,7 +125,12 @@ internal fun PromptControls(model: PromptModel, stage: Stage, edit: () -> Unit) 
             val restart = stringResource(R.string.restart_prompt)
             IconButton(onClick = { reader.pause(); reader.seek(0.0); model.checkpoint() },
                 enabled = ready, modifier = Modifier.semantics { contentDescription = restart }) { Text("↺") }
-            if (stage == Stage.Recording) {
+            if (stage == Stage.Recording && resync != null && reader.manual) {
+                TextButton(onClick = resync) { Text(stringResource(R.string.follow_camera)) }
+            }
+            if (stage == Stage.Recording && followSpeed != null) {
+                Text("$followSpeed WPM", style = MaterialTheme.typography.bodyMedium)
+            } else if (stage == Stage.Recording) {
                 val speed = model.style.wpm
                 IconButton(onClick = { model.configure(model.style.copy(wpm = maxOf(30, speed - 5))) },
                     enabled = speed > 30) { Text("−") }
@@ -198,7 +206,7 @@ private fun PromptOptions(model: PromptModel, close: () -> Unit) {
             Text(stringResource(R.string.reset_overlay))
         }
         HorizontalDivider()
-        for (slot in 1..3) {
+        for (slot in 1..PromptModel.PRESET_COUNT) {
             val saved = model.presets[slot]
             FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.preset, slot))
