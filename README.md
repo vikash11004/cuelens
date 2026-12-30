@@ -1,5 +1,7 @@
 # vena for Android
 
+Version 0.6.3 opens **Media Library** for recordings and exports. Choose a clip to play, rename, share, retake, export or delete it. Use **Original** for an unchanged copy. Choose 9:16 or 16:9 for a filled portrait or landscape frame, and zoom in if the source itself contains borders. See [framing and export](docs/VIDEO_EXPORT.md).
+
 Version 0.6.2 introduces the [vena interface](docs/VENA_UI.md). Tap **Open studio** to record with a script, **Pro Camera** to film independently, or **Teleprompter** to read full screen. Start in **Scripts** to write or import a document. **Device Pairing** connects two devices. The sliders at the top open Settings. Earlier releases used the name CueLens.
 
 Version 0.6.1 improves last-take recovery, interrupted exports, reader positioning, document import and queued script transfers. See the [Phase 06 follow-up](docs/PHASE_06_HARDENING.md) and [remaining limitations](docs/KNOWN_LIMITATIONS.md).

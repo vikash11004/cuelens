@@ -10,7 +10,6 @@
     <string name="settings">सेटिंग</string>
     <string name="back">वापस</string>
     <string name="unavailable">उपलब्ध नहीं</string>
-    <string name="missing">vena के इस संस्करण में %1$s की सुविधा उपलब्ध नहीं है।</string>
     <string name="appearance">थीम</string>
     <string name="system">डिवाइस की थीम</string>
     <string name="light">लाइट</string>

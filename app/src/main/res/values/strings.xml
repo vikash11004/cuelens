@@ -10,7 +10,6 @@
     <string name="settings">Settings</string>
     <string name="back">Back</string>
     <string name="unavailable">Unavailable</string>
-    <string name="missing">%1$s is unavailable in this version of vena.</string>
     <string name="appearance">Appearance</string>
     <string name="system">Use device theme</string>
     <string name="light">Light</string>

@@ -10,7 +10,6 @@
     <string name="settings">Ajustes</string>
     <string name="back">Volver</string>
     <string name="unavailable">No disponible</string>
-    <string name="missing">La función «%1$s» no está disponible en esta versión de vena.</string>
     <string name="appearance">Aspecto</string>
     <string name="system">Usar el tema del dispositivo</string>
     <string name="light">Claro</string>

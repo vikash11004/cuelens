@@ -1,5 +1,11 @@
 # vena architecture · Phase 06
 
+## Video library and export · 0.6.3
+
+MovieCatalog queries published MP4s in the original and export folders, scoped to the owning package. MediaStore URIs identify recordings across renames. A retake opens the camera for a new file. Existing Room session links allow an explicit return to the latest version of a linked script. No video permission for other apps’ recordings is requested.
+
+ExportPlan works in upright display pixels. Unchanged copies go directly through GalleryExport. Changed copies use Media3 Transformer to crop and scale uniformly, then validate dimensions, codec and audio presence in private storage. Only a verified result reaches the same pending-row publisher. A codec failure can trigger a software retry. Camera surfaces, text and application controls never supply pixels to the renderer.
+
 ## Interface and identity in 0.6.2
 
 Compose owns the presentation. Inter ships locally with its OFL license. The shared theme defines light and dark palettes, type, radii, diffuse lighting and translucent surfaces with highlighted edges. The home artwork uses an Android drawable. Controls composite above the viewfinder without sampling its camera texture. Back navigation and existing route names are preserved. The settings and studio layouts share window and hinge measurements. The editor caps its writing width on larger screens.

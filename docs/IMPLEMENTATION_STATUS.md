@@ -1,5 +1,7 @@
 # Implementation status
 
+**0.6.3 · Video library and export** adds a searchable take browser, file actions, linked-script retakes, original copies and cropped renders. See the [report and manual checks](VIDEO_EXPORT.md).
+
 **0.6.2 · vena** updates the Android experience through Phase 06. See the [interface report](VENA_UI.md). The package remains `app.cuelens` for upgrades.
 
 **0.6.1 · Follow-up through Phase 06.** See the [hardening report](PHASE_06_HARDENING.md) for recovery, reader, document import, pairing and control changes. Device-specific qualification and owner signing are still open.

@@ -156,7 +156,7 @@ fun Workspace(open: (Destination) -> Unit) {
             val detail = when (item) {
                 Destination.Scripts -> R.string.open_scripts
                 Destination.Pairing -> R.string.open_studio
-                else -> R.string.unavailable
+                else -> R.string.browse_takes
             }
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open(item) }
                 .padding(horizontal = if (roomy) 24.dp else 16.dp, vertical = if (roomy) 30.dp else 13.dp),
@@ -164,24 +164,15 @@ fun Workspace(open: (Destination) -> Unit) {
                 when (item) {
                     Destination.Scripts -> ModeSymbol(item.icon, Color(0xFFFFAC5B), Color(0xFFFF583B))
                     Destination.Pairing -> ModeSymbol(item.icon, Color(0xFF2ED1BC), Color(0xFF008DAB))
-                    else -> ModeSymbol(item.icon, Color(0xFF949BB5), Color(0xFF515976))
+                    else -> ModeSymbol(item.icon, Color(0xFFFF79B4), Color(0xFFBC277B))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(item.title), style = if (roomy) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
                     Text(stringResource(detail), style = if (roomy) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(painterResource(if (item == Destination.Library) R.drawable.info else R.drawable.next),
+                Icon(painterResource(R.drawable.next),
                     null, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-    }
-}
-
-@Composable
-fun LibraryNotice() {
-    Column(Modifier.fillMaxWidth().glass().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        ModeSymbol(R.drawable.library, Color(0xFF949BB5), Color(0xFF515976), true)
-        Text(stringResource(R.string.unavailable), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.missing, stringResource(R.string.library)))
     }
 }

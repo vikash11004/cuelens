@@ -83,6 +83,10 @@ internal class CaptureWriter(
         get() = mutable.value
         set(value) { mutable.value = value }
     private var active: Recording? = null
+
+    fun removeLast(movie: Movie) {
+        if (ui.stage == Stage.Idle && ui.movie == movie) ui = ui.copy(movie = null, publication = null)
+    }
     private var countdown: Job? = null
     private var monitor: Job? = null
     private var recovery: Job? = null

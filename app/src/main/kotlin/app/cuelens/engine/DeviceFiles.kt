@@ -39,6 +39,7 @@ class DeviceFiles(
     // The production graph owns one instance. Cleanup and writers share the same lock.
     override suspend fun recoverStaging() = withContext(Dispatchers.IO) {
         lock.withLock {
+            app.cuelens.engine.camera.RenderCache.recover(context.cacheDir)
             if (staging.exists()) {
                 val pending = staging.listFiles() ?: throw IOException("Cannot inspect staging")
                 pending.filter { it.isFile && it.name.endsWith(".part") }.forEach(::remove)

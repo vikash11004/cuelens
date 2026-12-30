@@ -64,17 +64,13 @@ class NavigationTest {
             .performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun everyFutureDestinationExplainsAvailabilityAndReturnsHome() {
+    @Test fun libraryOffersSearchAndReturnsHome() {
         val context = ui.activity
-        ui.onAllNodesWithText(context.getString(R.string.unavailable)).assertCountEquals(1)
-        listOf(Destination.Library).forEachIndexed { index, item ->
-            val name = context.getString(item.title)
-            ui.onNodeWithText(name).performScrollTo().performClick()
-            ui.onNodeWithText(context.getString(R.string.missing, name)).performScrollTo().assertIsDisplayed()
-            if (index % 2 == 0) Espresso.pressBack()
-            else ui.onNodeWithContentDescription(context.getString(R.string.back)).performScrollTo().performClick()
-            ui.onNodeWithContentDescription(context.getString(R.string.settings)).assertExists()
-        }
+        ui.onNodeWithText(context.getString(R.string.library)).performScrollTo().performClick()
+        ui.onNodeWithText(context.getString(R.string.clip_search)).assertIsDisplayed()
+        ui.onNodeWithText(context.getString(R.string.clip_exports)).assertHasClickAction()
+        Espresso.pressBack()
+        ui.onNodeWithContentDescription(context.getString(R.string.settings)).assertExists()
     }
 
     @Test fun themePersistsAndSettingsSurvivesRecreation() {

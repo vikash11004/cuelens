@@ -121,7 +121,7 @@ internal class MovieStore(private val resolver: ContentResolver) {
         val order = "${Media.DATE_ADDED} DESC, ${Media._ID} DESC"
         checkNotNull(resolver.query(collection, columns, where, arrayOf(owner, "Movies/CueLens/"), order)).use {
             while (it.moveToNext()) {
-                if (!filename.matches(it.getString(1).orEmpty())) continue
+                if (!it.getString(1).orEmpty().endsWith(".mp4", ignoreCase = true)) continue
                 val uri = ContentUris.withAppendedId(collection, it.getLong(0))
                 return PendingMovie(resolver, uri) {}.published()
             }

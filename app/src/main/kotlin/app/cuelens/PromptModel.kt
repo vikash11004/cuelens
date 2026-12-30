@@ -133,6 +133,20 @@ internal class PromptModel(
         guarded { flush() }
     }
 
+    suspend fun prepareRetake(session: String) {
+        check(loaded && !loading)
+        loading = true
+        try {
+            draftJob?.cancel()
+            flush()
+            attach(checkNotNull(library.forRetake(session)))
+            reader.seek(0.0)
+            flush()
+        } finally {
+            loading = false
+        }
+    }
+
     fun receive(snapshot: app.cuelens.connectivity.Snapshot, saved: () -> Unit) {
         if (!loaded || loading) return
         loading = true

@@ -1,5 +1,7 @@
 # Testing
 
+Use [the video export checks](VIDEO_EXPORT.md#manual-checks) for 0.6.3. The Android test APK includes short synthetic green-frame clips with deliberate black borders and silent AAC. Only the rotated fixture has a 90° display matrix.
+
 For version 0.6.2 see [vena visual and navigation checks](VENA_UI.md#manual-checks). Earlier instructions use CueLens for vena, Professional Camera for Pro Camera and Camera and Teleprompter for the combined studio.
 
 Follow the [Windows setup and installation instructions](../README.md) first. Use a disposable emulator for connected tests. The runner installs and removes test packages and can remove application data. The Phase 01 follow-up uses dedicated API 29 and 37 virtual devices. Start with capture permissions ungranted for the rationale test. The connected runner installs its own test build. Do not use a personal device containing irreplaceable app data.

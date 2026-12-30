@@ -1,6 +1,6 @@
-# Known limitations · vena 0.6.2
+# Known limitations · vena 0.6.3
 
-The interface uses native Android transparency, gradients and highlights. System permission prompts, sharing, keyboard and document pickers follow the device OS. Inter is bundled locally. Unsupported glyphs use system fallback. Existing media still lives under CueLens directories. The media browser remains unavailable. Visual changes leave the following recording and connectivity constraints in effect.
+The interface uses native Android transparency, gradients and highlights. System permission prompts, sharing, keyboard and document pickers follow the device OS. Inter is bundled locally. Unsupported glyphs use system fallback. Existing media still lives under CueLens directories. The [media library](VIDEO_EXPORT.md) lists accessible app-owned MP4s in the original and export directories. Files moved elsewhere or created under another app identity may be absent. Deletion requires confirmation and is permanent. Visual changes leave the following recording and connectivity constraints in effect.
 
 See the [hardening report](PHASE_06_HARDENING.md) for executed checks. The remaining constraints include operator consent, data protection, device support and work beyond Phase 06.
 
@@ -41,7 +41,7 @@ See the [hardening report](PHASE_06_HARDENING.md) for executed checks. The remai
 - The [device matrix](DEVICE_TEST_MATRIX.md) has no physical sign-off. Android 17 emulation showed variable frame rates and some audio boundary discrepancies. Google Photos on that emulator failed playback of both CameraX files and a separately generated H.264/AAC control. Android 10 Gallery played all four final clips and FFmpeg decoded them. Real gallery, player, share receiver and microphone checks remain necessary.
 - HD and higher use the full native 16:9 stream with its playback transform. Some players ignore MP4 rotation. SD retains the actual sensor stream ratio. In a mismatched window, margins outside the viewfinder or player content do not form part of the file. If a common sensor viewport would cost recording pixels the app warns about possible differences at the preview edges.
 - The front preview can be mirrored independently. Files are always unmirrored. The lock preserves one orientation from shutter through finalization. Turning the phone changes how the scene appears inside the locked frame. No horizon correction is applied. The API 29 front landscape test pattern looked inverted relative to the rear despite matching the requested 180° transform. Physical upright text verification is pending.
-- Opening the camera restores the newest accessible app-owned recording in Movies/CueLens and cleans up interrupted pending copies in its Exports subfolder. A second gallery copy needs equivalent storage plus a reserve. Provider failures or moved files can prevent recovery. A receiving app may recompress a shared video. Background jobs, custom crop, format conversion and editable exports remain outside Phase 02.
+- Opening the camera restores the newest accessible app-owned recording in Movies/CueLens and cleans up interrupted pending copies in its Exports subfolder. A second gallery copy needs equivalent storage plus a reserve. Provider failures or moved files can prevent recovery. A receiving app may recompress a shared video. Version 0.6.3 adds foreground center crops and resolution limits. The still preview represents a single frame. Existing borders need manual zoom. Players may add margins when the screen and export ratios differ. Hardware limitations can prevent a render. See [export constraints](VIDEO_EXPORT.md#limits).
 
 ## Recording · 0.1.1
 
@@ -53,7 +53,7 @@ See [Phase 01 follow-up](PHASE_01_HARDENING.md) and [physical testing](TESTING.m
 - **Audio.** The app checks Android mute, CameraX audio state, sustained zero amplitude and track boundaries. Quiet surroundings can also trigger a warning. Playback and a physical clap test remain necessary to verify lip sync and drift.
 - **Interruption.** Recording is foreground only. Opening Professional Camera retries eligible pending rows, including after process loss. Android can expire pending files before recovery runs. An MP4 missing its index may be impossible to decode. Saving a raw copy in Downloads preserves bytes for possible repair and requires extra space. The original stays pending and may be offered again. Published movies and chosen raw copies are shared local media outside the encrypted script database.
 - **Orientation and framing.** Sensor orientation at the start of a take overrides a locked display when available. The display is the fallback. Vendor crop differences, natural tablet orientation, separating folds and physical rotation still require checks. Preview aspect mismatches produce a warning.
-- In-app media browsing and movie transfers remain future work.
+- The local library supports original recordings and exports. Direct device-to-device movie transfer remains future work.
 
 ## Foundation history
 

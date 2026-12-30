@@ -10,6 +10,11 @@ internal data class Listing(val id: String, val label: String, val info: Organiz
 
 internal class ScriptLibrary(private val dao: () -> ScriptDao) {
     suspend fun association(session: String) = withContext(Dispatchers.IO) { dao().association(session) }
+
+    suspend fun forRetake(session: String) = withContext(Dispatchers.IO) {
+        dao().association(session)?.let { dao().find(it.scriptId) }
+            ?.takeIf { it.deleted == null && it.content.isNotBlank() }
+    }
     suspend fun current(selected: String?) = withContext(Dispatchers.IO) {
         val ids = dao().ids()
         (listOfNotNull(selected) + ids).distinct().firstNotNullOfOrNull { id ->

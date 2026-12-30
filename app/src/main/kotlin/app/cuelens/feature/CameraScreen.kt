@@ -268,7 +268,15 @@ internal fun CameraScreen(permissions: Permissions, posture: Posture, back: () -
                 Grant(mic, R.string.grant_audio)
                 TextButton(onClick = { audio = false; close() }) { Text(stringResource(R.string.silent)) }
             }
-            Panel.Movie -> take.movie?.let { MoviePanel(it, close) }
+            Panel.Movie -> take.movie?.let { movie ->
+                MoviePanel(movie, close, removed = {
+                    engine.writer.removeLast(movie)
+                    close()
+                }, retake = {
+                    prompts?.reader?.seek(0.0)
+                    close()
+                })
+            }
             Panel.Quality -> CameraPanel(R.string.video_options, close) {
                 ui.output?.display?.let {
                     Text("$it  ·  ${it.ratio}", style = MaterialTheme.typography.titleMedium)

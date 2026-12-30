@@ -139,7 +139,7 @@ internal fun Countdown(seconds: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun SafeArea(posture: Posture, body: @Composable BoxScope.() -> Unit) {
+internal fun SafeArea(posture: Posture, body: @Composable BoxScope.() -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().moonlight(),
         contentAlignment = AbsoluteAlignment.TopLeft) {
         val pane = safePanes(constraints.maxWidth, constraints.maxHeight, posture.hinges)

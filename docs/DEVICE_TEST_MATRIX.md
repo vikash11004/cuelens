@@ -1,5 +1,9 @@
 # Device test matrix
 
+## Video export · 0.6.3
+
+Run [the video library checks](VIDEO_EXPORT.md#manual-checks) on both lenses with portrait and landscape sources, AVC and HEVC where supported, audio on and off, and front-facing text. Repeat on API 29, API 30+ and two vendors. Verify decoded edges and gallery playback separately. Physical-device results remain pending.
+
 ## vena presentation · 0.6.2
 
 Reviewed API 37 emulator home screenshots at 400 × 870, 870 × 400, 800 × 1200 and 1200 × 800 dp. The two larger windows use display overrides on the same virtual device. See the [interface report](VENA_UI.md#verification).

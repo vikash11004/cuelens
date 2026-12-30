@@ -120,9 +120,7 @@ fun CueApp(
                                 StorageCheck(state.check, model::checkDocument)
                             })
                         } else {
-                            AdaptivePage(posture.hinges, header = { Header(target, back) }, first = {
-                                LibraryNotice()
-                            })
+                            MediaLibrary(host, posture, back) { next -> nav.navigate(next.name) { launchSingleTop = true } }
                         }
                     }
                 }
