@@ -22,6 +22,13 @@ Open **Media Library** or tap **Last take · Export** after saving. The library 
 
 `ExportPlanTest` checks rotation-aware geometry, aspect selection, bounds and naming. `ExportDeviceTest` uses two small H.264 clips with a green image inside a black border and silent AAC. One uses a 90° MP4 rotation matrix. Tests compare original bytes, check the audio track, decode three timestamps, inspect every edge pixel and delete an export independently. `LibraryJourneyTest` exercises rename and retake navigation with a disposable recording.
 
+## Results for build 12
+
+- The debug app, instrumentation APK, unsigned release APK and release bundle built. Debug signature verification passed. Lint found zero errors and one existing UseKtx advisory in the trust store.
+- 56 JVM tests and 28 standard API 37 emulator tests passed. Separate runs passed the rename and retake journey, four export and cleanup tests, the applicable single-installation studio checks and synthetic recording with rotation and a connection interruption. The two-phone journey was not repeated.
+- The emulator's default AVC decoder failed on the bordered fixtures. The software retry completed. Landscape, portrait and square crops at 125% zoom passed the decoded edge checks. Source and direct-copy bytes matched.
+- A manual library export converted a 720 × 1280 upright synthetic take into a 704 × 396 landscape copy. MediaStore reported 6,174 ms for both. FFmpeg decoded the H.264 and AAC streams using the source time base. All 80 frames passed an outer-edge scan for solid black rows and columns. These checks cover synthetic footage only.
+
 ## Limits
 
 No player can fill every possible screen shape with a single unchanged frame while preserving every edge. vena adds no padding to its crop presets. Full-frame copies preserve existing pixels, including pre-existing black borders. The zoom adjustment is manual and centered. The preview shows one frame. Check other parts of the video for subject movement. A third-party viewer or sharing service controls its own display and compression.
